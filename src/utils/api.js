@@ -1,152 +1,141 @@
-import { DEFAULT_SETTINGS, DEMO_ORDERS } from '../data/catalog.js';
+const API_URL = (import.meta.env.VITE_APPS_SCRIPT_URL || '').trim();
+const API_SECRET = (import.meta.env.VITE_API_SECRET || '').trim();
 
-const SETTINGS_KEY = 'fc_order_settings_v1';
-const ORDERS_KEY = 'fc_local_orders_v1';
+const SESSION_KEYS = {
+  customer: 'fc_prod_customer_session',
+  staff: 'fc_prod_staff_session',
+};
 
-export function loadSettings() {
+export function isBackendConfigured() {
+  return Boolean(API_URL && API_URL.startsWith('https://script.google.com/'));
+}
+
+export function loadCustomerSession() {
   try {
-    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-    return { ...DEFAULT_SETTINGS, ...saved };
+    return JSON.parse(sessionStorage.getItem(SESSION_KEYS.customer) || 'null');
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return null;
   }
 }
 
-export function saveSettings(next) {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+export function saveCustomerSession(cust) {
+  if (!cust) sessionStorage.removeItem(SESSION_KEYS.customer);
+  else sessionStorage.setItem(SESSION_KEYS.customer, JSON.stringify(cust));
 }
 
-export function loadLocalOrders() {
+export function loadStaffSession() {
   try {
-    const raw = localStorage.getItem(ORDERS_KEY);
-    if (!raw) {
-      localStorage.setItem(ORDERS_KEY, JSON.stringify(DEMO_ORDERS));
-      return DEMO_ORDERS;
-    }
-    return JSON.parse(raw);
+    return JSON.parse(sessionStorage.getItem(SESSION_KEYS.staff) || 'null');
   } catch {
-    return DEMO_ORDERS;
+    return null;
   }
 }
 
-export function saveLocalOrders(orders) {
-  localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+export function saveStaffSession(staff) {
+  if (!staff) sessionStorage.removeItem(SESSION_KEYS.staff);
+  else sessionStorage.setItem(SESSION_KEYS.staff, JSON.stringify(staff));
 }
 
-export async function submitOrder(orderPayload, settings) {
-  const url = (settings.appsScriptUrl || '').trim();
-  if (!url) {
-    const existing = loadLocalOrders();
-    const savedOrder = { ...orderPayload, mode: 'demo' };
-    saveLocalOrders([savedOrder, ...existing]);
-    return { ok: true, mode: 'demo', order: savedOrder };
+async function apiGet(params) {
+  if (!isBackendConfigured()) {
+    throw new Error('VITE_APPS_SCRIPT_URL is not configured.');
   }
+  const qs = new URLSearchParams({ ...params });
+  if (API_SECRET) qs.set('apiKey', API_SECRET);
 
-  // Use text/plain to avoid CORS preflight with Google Apps Script Web Apps
-  const res = await fetch(url, {
+  const res = await fetch(`${API_URL}?${qs.toString()}`);
+  if (!res.ok) throw new Error(`Server returned HTTP ${res.status}`);
+  const data = await res.json();
+  if (data.status !== 'success') {
+    const err = new Error(data.message || 'Request failed');
+    err.code = data.code || '';
+    throw err;
+  }
+  return data;
+}
+
+async function apiPost(body) {
+  if (!isBackendConfigured()) {
+    throw new Error('VITE_APPS_SCRIPT_URL is not configured.');
+  }
+  const payload = API_SECRET ? { ...body, apiKey: API_SECRET } : body;
+  const res = await fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'create_order', ...orderPayload }),
+    body: JSON.stringify(payload),
   });
-
-  if (!res.ok) {
-    throw new Error(`Sheet API returned HTTP ${res.status}`);
-  }
+  if (!res.ok) throw new Error(`Server returned HTTP ${res.status}`);
   const data = await res.json();
   if (data.status !== 'success') {
-    throw new Error(data.message || 'Failed to save order to Google Sheet');
+    const err = new Error(data.message || 'Request failed');
+    err.code = data.code || '';
+    throw err;
   }
-
-  const finalOrder = {
-    ...orderPayload,
-    receiptUrl: data.receiptUrl || orderPayload.receiptUrl || '',
-    receiptBase64: undefined,
-    mode: 'live',
-  };
-
-  // Cache locally too for quick customer tracking on the same device
-  const existing = loadLocalOrders();
-  saveLocalOrders([finalOrder, ...existing.filter((o) => o.orderId !== finalOrder.orderId)]);
-  return { ok: true, mode: 'live', order: finalOrder };
+  return data;
 }
 
-export async function fetchOrders(settings) {
-  const url = (settings.appsScriptUrl || '').trim();
-  if (!url) {
-    return { mode: 'demo', orders: loadLocalOrders() };
-  }
-
-  const res = await fetch(`${url}?action=list`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  if (data.status !== 'success') {
-    throw new Error(data.message || 'Could not load orders from Google Sheet');
-  }
-  return { mode: 'live', orders: data.orders || [] };
+// Public endpoints
+export async function fetchBootstrap() {
+  return await apiGet({ action: 'bootstrap' });
 }
 
-export async function trackOrders(query, settings) {
-  const q = String(query || '').trim().toLowerCase();
-  if (!q) return { mode: settings.appsScriptUrl ? 'live' : 'demo', orders: [] };
-
-  const url = (settings.appsScriptUrl || '').trim();
-  if (!url) {
-    const all = loadLocalOrders();
-    const matches = all.filter((o) => {
-      const idMatch = (o.orderId || '').toLowerCase().includes(q);
-      const phoneDigits = (o.phone || '').replace(/\D/g, '');
-      const qDigits = q.replace(/\D/g, '');
-      const phoneMatch = qDigits.length >= 4 && phoneDigits.includes(qDigits);
-      const nameMatch = (o.customerName || '').toLowerCase().includes(q);
-      return idMatch || phoneMatch || nameMatch;
-    });
-    return { mode: 'demo', orders: matches };
-  }
-
-  const res = await fetch(`${url}?action=track&q=${encodeURIComponent(query.trim())}`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  return { mode: 'live', orders: data.orders || [] };
+export async function loginCustomer(identifier, accessPin) {
+  return await apiPost({ action: 'customer_login', identifier, accessPin });
 }
 
-export async function updateOrderStatus({ orderId, status, notifyVia, notifyMessage, sendAutoEmail, sendAutoSms }, settings) {
-  const timestamp = new Date().toISOString();
-  const url = (settings.appsScriptUrl || '').trim();
+export async function requestCustomerAccess(reqData) {
+  return await apiPost({ action: 'request_customer_access', ...reqData });
+}
 
-  if (!url) {
-    const all = loadLocalOrders();
-    const updated = all.map((o) =>
-      o.orderId === orderId
-        ? {
-            ...o,
-            status,
-            lastNotifiedAt: notifyVia ? timestamp : o.lastNotifiedAt,
-            lastNotifiedVia: notifyVia || o.lastNotifiedVia,
-          }
-        : o
-    );
-    saveLocalOrders(updated);
-    return { ok: true, mode: 'demo', orders: updated };
-  }
+export async function submitOrder(orderPayload) {
+  return await apiPost({ action: 'create_order', ...orderPayload });
+}
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({
-      action: 'update_status',
-      orderId,
-      status,
-      notifyVia: notifyVia || '',
-      notifyMessage: notifyMessage || '',
-      sendAutoEmail: Boolean(sendAutoEmail),
-      sendAutoSms: Boolean(sendAutoSms),
-      notifiedAt: notifyVia ? timestamp : '',
-    }),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  if (data.status !== 'success') {
-    throw new Error(data.message || 'Status update failed');
-  }
-  return { ok: true, mode: 'live', emailSent: data.emailSent, smsSent: data.smsSent };
+export async function trackOrders(query) {
+  return await apiGet({ action: 'track', q: query });
+}
+
+// Staff authentication & operations
+export async function loginStaff(username, pin) {
+  return await apiPost({ action: 'staff_login', username, pin });
+}
+
+export async function fetchOrders(token) {
+  return await apiGet({ action: 'list_orders', token });
+}
+
+export async function updateOrderStatus(params, token) {
+  return await apiPost({ action: 'update_status', ...params, token });
+}
+
+// Admin-only endpoints
+export async function fetchStaffList(token) {
+  const data = await apiGet({ action: 'list_staff', token });
+  return data.staff || [];
+}
+
+export async function saveStaffMember(staff, token) {
+  return await apiPost({ action: 'save_staff', staff, token });
+}
+
+export async function fetchCustomersList(token) {
+  const data = await apiGet({ action: 'list_customers', token });
+  return data.customers || [];
+}
+
+export async function saveCustomerRecord(customer, token) {
+  return await apiPost({ action: 'save_customer', customer, token });
+}
+
+export async function fetchAuditLogs(token) {
+  const data = await apiGet({ action: 'list_audit', token });
+  return data.logs || [];
+}
+
+export async function saveLiveSettings(settings, token) {
+  return await apiPost({ action: 'save_settings', settings, token });
+}
+
+export async function saveLiveProduct(product, token) {
+  return await apiPost({ action: 'save_product', product, token });
 }

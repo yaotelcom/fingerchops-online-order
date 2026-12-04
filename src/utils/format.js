@@ -20,6 +20,10 @@ export function generateOrderId() {
   return `FC-${y}${m}${d}-${rand}`;
 }
 
+export function generatePin() {
+  return String(Math.floor(1000 + Math.random() * 9000));
+}
+
 export function getTodayISO() {
   const now = new Date();
   const y = now.getFullYear();
@@ -32,30 +36,42 @@ export function buildReadyMessage(order, settings, customNote = '') {
   const lines = [
     `Hello ${order.customerName},`,
     ``,
-    `Your ${settings.businessName} wholesale order (${order.orderId}) is READY FOR PICKUP!`,
+    `Your ${settings.businessName || 'Finger Chops Ventures'} wholesale order (${order.orderId}) is READY FOR PICKUP!`,
     `• Items: ${order.totalUnits} loaves (${formatNGN(order.totalAmount)})`,
     `• Scheduled Pickup: ${order.pickupDate} at ${order.pickupTime}`,
-    `• Location: ${settings.pickupLocation}`,
+    `• Location: ${settings.pickupLocation || 'Bakery Dispatch Bay'}`,
   ];
   if (customNote && customNote.trim()) {
-    lines.push(`• Note from Dispatch: ${customNote.trim()}`);
+    lines.push(`• Dispatch Note: ${customNote.trim()}`);
   }
   lines.push(``, `Please present your Order ID (${order.orderId}) at the dispatch bay. Thank you!`);
   return lines.join('\n');
 }
 
+export function buildCustomerInviteMessage(customer, settings, portalUrl) {
+  const link = `${portalUrl}?customer=${encodeURIComponent(customer.customerCode)}`;
+  return [
+    `Hello ${customer.customerName},`,
+    ``,
+    `Your ${settings.businessName || 'Finger Chops Ventures'} Wholesale Ordering Portal access is active!`,
+    `• Order Portal Link: ${link}`,
+    `• Customer Code: ${customer.customerCode}`,
+    `• Access PIN: ${customer.accessPin}`,
+    ``,
+    `Open the link, sign in with your PIN, place your order, attach your payment receipt, and schedule your pickup time.`,
+  ].join('\n');
+}
+
 export function buildWhatsAppLink(phone, message) {
-  const intl = normalizeNGPhone(phone);
-  return `https://wa.me/${intl}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${normalizeNGPhone(phone)}?text=${encodeURIComponent(message)}`;
 }
 
 export function buildSmsLink(phone, message) {
-  const intl = normalizeNGPhone(phone);
-  return `sms:+${intl}?body=${encodeURIComponent(message)}`;
+  return `sms:+${normalizeNGPhone(phone)}?body=${encodeURIComponent(message)}`;
 }
 
 export function buildMailtoLink(email, orderId, message, businessName) {
-  const subject = `${businessName} — Order ${orderId} Ready for Pickup`;
+  const subject = `${businessName || 'Finger Chops Ventures'} — Order ${orderId} Ready for Pickup`;
   return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
 }
 
