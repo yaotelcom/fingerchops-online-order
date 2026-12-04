@@ -1,0 +1,2024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finger Chops Ventures — Wholesale Ordering &amp; Pickup Alerts</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FCF9F2',
+            espresso: '#1C1410',
+            terracotta: '#C2410C',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FCF9F2;
+      color: #1C1410;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    @keyframes pulse-emerald {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+    }
+    .ready-pulse {
+      animation: pulse-emerald 2s infinite;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #confirmation-ticket, #confirmation-ticket * { visibility: visible; }
+      #confirmation-ticket {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-amber-200 selection:text-slate-900 pb-28 lg:pb-12">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Top Header & Segmented Navigation -->
+  <header class="bg-slate-950 text-white sticky top-0 z-30 shadow-md border-b border-amber-900/40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex items-center justify-between gap-3">
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-inner shrink-0">
+            <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 14a8 8 0 0116 0v3a3 3 0 01-3 3H7a3 3 0 01-3-3v-3z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 10l1.5 2M12 9l1.5 2M15.5 10l1.5 2" />
+            </svg>
+          </div>
+          <div class="truncate">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight truncate">Finger Chops Ventures</h1>
+            <p class="text-[11px] sm:text-xs text-amber-300/90 font-medium truncate">Wholesale Ordering &amp; Pickup Alerts</p>
+          </div>
+        </div>
+
+        <!-- Connection Badge & Setup Button -->
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="connection-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Demo Mode
+          </span>
+          <button
+            type="button"
+            id="open-setup-btn"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span class="hidden xs:inline">Sheet &amp; Alert Setup</span>
+            <span class="xs:hidden">Setup</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Segmented Navigation Bar -->
+      <nav class="mt-3 grid grid-cols-3 gap-1.5 bg-slate-900 p-1 rounded-2xl border border-slate-800" aria-label="Main Views">
+        <button type="button" data-view="order" class="nav-tab py-2 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition cursor-pointer bg-amber-500 text-slate-950 shadow-sm">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span>Place Order</span>
+        </button>
+        <button type="button" data-view="track" class="nav-tab py-2 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-800">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+          <span>Track Order</span>
+        </button>
+        <button type="button" data-view="staff" class="nav-tab py-2 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-800">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span class="truncate">Staff Dispatch</span>
+          <span id="staff-ready-badge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500 text-slate-950">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: PLACE ORDER (Customer Order Form + Pickup Slip)             -->
+    <!-- =================================================================== -->
+    <div id="view-order" class="view-section">
+      <form id="order-form" novalidate class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column -->
+        <div class="lg:col-span-8 space-y-6">
+
+          <!-- Step 1: Wholesale Product Catalog -->
+          <section id="section-products" class="bg-white rounded-2xl shadow-sm border border-amber-900/10 overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-amber-100 bg-gradient-to-r from-amber-50/80 to-orange-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-full bg-slate-950 text-amber-400 text-xs font-bold flex items-center justify-center">1</span>
+                  <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Select Wholesale Loaves</h2>
+                </div>
+                <p class="text-xs text-slate-600 mt-0.5 ml-8">Verified NGN (₦) wholesale prices. Use +10 / +50 or type exact counts.</p>
+              </div>
+              <div class="relative w-full sm:w-64">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input
+                  type="text"
+                  id="product-search"
+                  placeholder="Search bread type..."
+                  class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-amber-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
+                />
+              </div>
+            </div>
+
+            <div id="error-cart" class="hidden mx-4 sm:mx-5 mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Please select at least one bread product before submitting your order.</span>
+            </div>
+
+            <div id="product-list" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+          </section>
+
+          <!-- Step 2: Customer Details, Notification Preferences & Pickup Schedule -->
+          <section id="section-customer" class="bg-white rounded-2xl shadow-sm border border-amber-900/10 overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-amber-100 bg-gradient-to-r from-amber-50/80 to-orange-50/40">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-slate-950 text-amber-400 text-xs font-bold flex items-center justify-center">2</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Customer, Pickup Alerts &amp; Schedule</h2>
+              </div>
+              <p class="text-xs text-slate-600 mt-0.5 ml-8">Choose how you want to be notified the moment your bread is ready for pickup.</p>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="customer-name" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Customer / Business Name <span class="text-red-500">*</span>
+                  </label>
+                  <input type="text" id="customer-name" required placeholder="e.g., Hon Evans / Agboro Stores"
+                    class="w-full px-3.5 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition" />
+                  <p id="error-customer-name" class="hidden text-xs text-red-600 mt-1">Please enter your name or business name.</p>
+                </div>
+
+                <div>
+                  <label for="customer-phone" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Phone / WhatsApp Number <span class="text-red-500">*</span>
+                  </label>
+                  <input type="tel" id="customer-phone" required placeholder="e.g., 0803 123 4567"
+                    class="w-full px-3.5 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition" />
+                  <p id="error-customer-phone" class="hidden text-xs text-red-600 mt-1">Please enter a valid phone or WhatsApp number.</p>
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label for="customer-email" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Email Address <span id="email-req-badge" class="text-slate-400 font-normal">(Optional — required if Email Alert is selected)</span>
+                  </label>
+                  <input type="email" id="customer-email" placeholder="e.g., orders@yourbusiness.com"
+                    class="w-full px-3.5 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition" />
+                  <p id="error-customer-email" class="hidden text-xs text-red-600 mt-1">Please enter a valid email address for Email Alerts.</p>
+                </div>
+              </div>
+
+              <!-- Notify Me When Ready Via (Multi-select Toggle Pills) -->
+              <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+                <label class="block text-sm font-bold text-slate-900 mb-1">
+                  Notify Me When Order Is Ready Via: <span class="text-red-500">*</span>
+                </label>
+                <p class="text-xs text-slate-600 mb-3">Select one or more channels for instant pickup alerts.</p>
+                <div id="notify-channels-group" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <label class="notify-pill cursor-pointer select-none flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 font-bold text-xs sm:text-sm transition">
+                    <input type="checkbox" name="notifyChannel" value="WhatsApp" checked class="sr-only" />
+                    <span>WhatsApp</span>
+                  </label>
+                  <label class="notify-pill cursor-pointer select-none flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-semibold text-xs sm:text-sm transition hover:border-amber-400">
+                    <input type="checkbox" name="notifyChannel" value="SMS" class="sr-only" />
+                    <span>SMS Text</span>
+                  </label>
+                  <label class="notify-pill cursor-pointer select-none flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-semibold text-xs sm:text-sm transition hover:border-amber-400">
+                    <input type="checkbox" name="notifyChannel" value="Email" class="sr-only" />
+                    <span>Email Alert</span>
+                  </label>
+                  <label class="notify-pill cursor-pointer select-none flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-semibold text-xs sm:text-sm transition hover:border-amber-400">
+                    <input type="checkbox" name="notifyChannel" value="Phone Call" class="sr-only" />
+                    <span>Phone Call</span>
+                  </label>
+                </div>
+                <p id="error-notify-channels" class="hidden text-xs text-red-600 mt-2">Please select at least one notification method.</p>
+              </div>
+
+              <!-- Pickup Date & Time -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="pickup-date" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Pickup Date <span class="text-red-500">*</span>
+                  </label>
+                  <input type="date" id="pickup-date" required
+                    class="w-full px-3.5 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition" />
+                  <p id="error-pickup-date" class="hidden text-xs text-red-600 mt-1">Please choose a pickup date.</p>
+                </div>
+
+                <div>
+                  <label for="pickup-time-slot" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Pickup Time Slot <span class="text-red-500">*</span>
+                  </label>
+                  <select id="pickup-time-slot" required
+                    class="w-full px-3.5 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition">
+                    <option value="">Select pickup time...</option>
+                    <option value="07:00 AM">07:00 AM</option>
+                    <option value="07:30 AM">07:30 AM</option>
+                    <option value="08:00 AM">08:00 AM</option>
+                    <option value="08:30 AM">08:30 AM</option>
+                    <option value="09:00 AM">09:00 AM</option>
+                    <option value="09:30 AM">09:30 AM</option>
+                    <option value="10:00 AM">10:00 AM</option>
+                    <option value="10:30 AM">10:30 AM</option>
+                    <option value="11:00 AM">11:00 AM</option>
+                    <option value="11:30 AM">11:30 AM</option>
+                    <option value="12:00 PM">12:00 PM</option>
+                    <option value="12:30 PM">12:30 PM</option>
+                    <option value="01:00 PM">01:00 PM</option>
+                    <option value="01:30 PM">01:30 PM</option>
+                    <option value="02:00 PM">02:00 PM</option>
+                    <option value="02:30 PM">02:30 PM</option>
+                    <option value="03:00 PM">03:00 PM</option>
+                    <option value="03:30 PM">03:30 PM</option>
+                    <option value="04:00 PM">04:00 PM</option>
+                    <option value="04:30 PM">04:30 PM</option>
+                    <option value="05:00 PM">05:00 PM</option>
+                    <option value="05:30 PM">05:30 PM</option>
+                    <option value="06:00 PM">06:00 PM</option>
+                    <option value="custom">Custom Exact Time...</option>
+                  </select>
+                  <div id="custom-time-wrapper" class="hidden mt-2">
+                    <input type="time" id="pickup-custom-time"
+                      class="w-full px-3.5 py-2 text-sm bg-amber-50/50 border border-amber-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition" />
+                  </div>
+                  <p id="error-pickup-time" class="hidden text-xs text-red-600 mt-1">Please select or enter a pickup time.</p>
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label for="order-notes" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Driver / Vehicle Notes <span class="text-slate-400 font-normal">(Optional)</span>
+                  </label>
+                  <textarea id="order-notes" rows="2" placeholder="e.g., Driver name, plate number, or special packing instructions..."
+                    class="w-full px-3.5 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition resize-none"></textarea>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Step 3: Bank Transfer & Payment Receipt Upload -->
+          <section id="section-payment" class="bg-white rounded-2xl shadow-sm border border-amber-900/10 overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-amber-100 bg-gradient-to-r from-amber-50/80 to-orange-50/40">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-slate-950 text-amber-400 text-xs font-bold flex items-center justify-center">3</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Bank Transfer &amp; Payment Receipt</h2>
+              </div>
+              <p class="text-xs text-slate-600 mt-0.5 ml-8">Transfer the exact total below and attach your payment receipt for dispatch verification.</p>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-5">
+              <!-- Bank Card -->
+              <div class="rounded-2xl bg-slate-950 text-white p-4 sm:p-5 relative overflow-hidden">
+                <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-amber-500/10 pointer-events-none"></div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-[11px] uppercase tracking-wider font-bold text-amber-400">Official Bakery Account</span>
+                      <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-xs font-bold">Amount to Pay: <span id="bank-amount-to-pay">₦0</span></span>
+                    </div>
+                    <p id="display-bank-name" class="text-sm text-slate-300 font-medium">Zenith Bank Plc</p>
+                    <p id="display-account-number" class="text-2xl sm:text-3xl font-extrabold tracking-wider text-white font-mono">1012345678</p>
+                    <p id="display-account-name" class="text-sm font-semibold text-amber-200">Finger Chops Ventures</p>
+                  </div>
+                  <button type="button" id="copy-account-btn"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-sm transition cursor-pointer shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span id="copy-account-label">Copy Account No.</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Payment Reference -->
+              <div>
+                <label for="payment-ref" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Transfer Reference / Sender Name <span class="text-slate-400 font-normal">(Optional)</span>
+                </label>
+                <input type="text" id="payment-ref" placeholder="e.g., Sender account name or transfer narration"
+                  class="w-full px-3.5 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition" />
+              </div>
+
+              <!-- Receipt Dropzone -->
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Attach Payment Receipt <span class="text-red-500">*</span>
+                </label>
+                <input type="file" id="receipt-input" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden" />
+                <div id="receipt-dropzone"
+                  class="border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/30 hover:bg-amber-50/60 rounded-2xl p-6 text-center transition cursor-pointer">
+                  <div class="w-12 h-12 mx-auto rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mb-2.5">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                  </div>
+                  <p class="text-sm font-bold text-slate-800">Tap to upload or drag &amp; drop receipt</p>
+                  <p class="text-xs text-slate-500 mt-1">JPG, PNG, WEBP, or PDF (Max 5MB)</p>
+                </div>
+
+                <!-- Receipt Preview Card -->
+                <div id="receipt-preview-card" class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-3.5 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img id="receipt-thumb" src="" alt="Receipt preview" class="hidden w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0 bg-white" />
+                    <div id="receipt-pdf-badge" class="hidden w-14 h-14 rounded-xl bg-red-100 text-red-600 font-extrabold text-xs flex flex-col items-center justify-center border border-red-200 shrink-0">PDF</div>
+                    <div class="min-w-0">
+                      <p id="receipt-filename" class="text-sm font-semibold text-slate-800 truncate"></p>
+                      <p id="receipt-filesize" class="text-xs text-slate-500"></p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" id="replace-receipt-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer">Replace</button>
+                    <button type="button" id="remove-receipt-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 transition cursor-pointer">Remove</button>
+                  </div>
+                </div>
+                <p id="error-receipt" class="hidden text-xs text-red-600 mt-1.5">Please attach your payment receipt (JPG, PNG, WEBP, or PDF up to 5MB).</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Column: Sticky Order Summary -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-32 space-y-4">
+          <div class="bg-white rounded-2xl shadow-sm border border-amber-900/10 overflow-hidden">
+            <div class="p-4 sm:p-5 bg-slate-950 text-white flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-bold">Order Summary</h3>
+                <p class="text-xs text-slate-400">Live wholesale calculation</p>
+              </div>
+              <button type="button" id="clear-cart-btn" class="hidden text-xs font-medium text-amber-400 hover:text-amber-300 underline cursor-pointer">Clear All</button>
+            </div>
+            <div class="p-4 sm:p-5">
+              <div id="summary-empty" class="py-6 text-center">
+                <p class="text-sm font-medium text-slate-600">Your cart is empty</p>
+                <p class="text-xs text-slate-400 mt-0.5">Add bread quantities from Step 1.</p>
+              </div>
+              <ul id="summary-items" class="hidden divide-y divide-slate-100 max-h-60 overflow-y-auto pr-1 text-sm"></ul>
+
+              <div class="mt-4 pt-4 border-t border-slate-200 space-y-2">
+                <div class="flex items-center justify-between text-sm text-slate-600">
+                  <span>Total Loaves</span>
+                  <span id="summary-total-qty" class="font-bold text-slate-900">0 loaves</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-semibold text-slate-700">Grand Total</span>
+                  <span id="summary-total-amount" class="text-2xl font-extrabold text-terracotta">₦0</span>
+                </div>
+              </div>
+
+              <button type="submit" id="submit-order-btn"
+                class="mt-5 w-full py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm sm:text-base shadow-md shadow-amber-500/20 flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60">
+                <span id="submit-btn-text">Submit Wholesale Order</span>
+                <svg id="submit-btn-arrow" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+                <svg id="submit-btn-spinner" class="hidden w-5 h-5 animate-spin text-slate-950" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </aside>
+      </form>
+
+      <!-- Printable Confirmation Pickup Slip (Hidden until submitted) -->
+      <section id="confirmation-view" class="hidden max-w-2xl mx-auto">
+        <div id="demo-mode-banner" class="hidden mb-4 p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-sm flex items-start gap-3 no-print">
+          <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <div>
+            <p class="font-bold">Demo Mode — Saved Locally</p>
+            <p class="text-xs text-amber-800 mt-0.5">Your order is now visible in <strong>Track Order</strong> and <strong>Staff Dispatch</strong>. Connect your Google Apps Script URL in <strong>Sheet &amp; Alert Setup</strong> for live Google Sheets &amp; Drive sync.</p>
+          </div>
+        </div>
+
+        <div id="confirmation-ticket" class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+          <div class="bg-slate-950 text-white p-6 text-center">
+            <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center mb-3">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold">Order Received!</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">Present this Pickup Slip at Finger Chops Ventures dispatch.</p>
+            <div class="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-mono font-bold text-sm">
+              <span>Order ID:</span>
+              <span id="ticket-order-id">FC-0000</span>
+            </div>
+          </div>
+
+          <div class="p-6 space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-sm">
+              <div>
+                <p class="text-xs uppercase font-bold text-slate-400">Customer / Business</p>
+                <p id="ticket-customer" class="font-bold text-slate-900 mt-0.5"></p>
+                <p id="ticket-phone" class="text-slate-600 text-xs mt-0.5"></p>
+              </div>
+              <div>
+                <p class="text-xs uppercase font-bold text-slate-400">Scheduled Pickup</p>
+                <p id="ticket-pickup" class="font-bold text-terracotta mt-0.5"></p>
+                <p id="ticket-channels" class="text-emerald-700 font-semibold text-xs mt-0.5"></p>
+              </div>
+              <div id="ticket-notes-wrap" class="hidden sm:col-span-2 pt-2 border-t border-slate-200">
+                <p class="text-xs uppercase font-bold text-slate-400">Driver / Pickup Notes</p>
+                <p id="ticket-notes" class="text-slate-700 text-xs mt-0.5"></p>
+              </div>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                  <tr>
+                    <th class="py-2.5 px-3.5">Product</th>
+                    <th class="py-2.5 px-3 text-right">Qty</th>
+                    <th class="py-2.5 px-3.5 text-right">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody id="ticket-items-body" class="divide-y divide-slate-100"></tbody>
+                <tfoot class="bg-amber-50/70 font-bold text-slate-900 border-t border-slate-200">
+                  <tr>
+                    <td class="py-3 px-3.5">Total</td>
+                    <td id="ticket-total-qty" class="py-3 px-3 text-right"></td>
+                    <td id="ticket-total-amount" class="py-3 px-3.5 text-right text-terracotta text-base"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-2 no-print">
+              <button type="button" id="ticket-track-btn" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition cursor-pointer">
+                Track This Order
+              </button>
+              <button type="button" id="print-slip-btn" class="flex-1 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition cursor-pointer">
+                Print Pickup Slip
+              </button>
+              <button type="button" id="new-order-btn" class="flex-1 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+                New Order
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: TRACK ORDER (Customer Live Status Checker)                  -->
+    <!-- =================================================================== -->
+    <div id="view-track" class="view-section hidden max-w-3xl mx-auto space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-amber-900/10 p-5 sm:p-6">
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Track Your Wholesale Order</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">Enter your Order ID (e.g., <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono">FC-20261204-101</code>) or phone number to check live pickup readiness.</p>
+
+        <form id="track-form" class="mt-4 flex flex-col sm:flex-row gap-2.5">
+          <input type="text" id="track-query-input" placeholder="Enter Order ID or Phone Number..."
+            class="flex-1 px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <button type="submit" class="px-6 py-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-amber-400 font-bold text-sm transition cursor-pointer shrink-0">
+            Check Status
+          </button>
+        </form>
+
+        <!-- Quick Recent Orders Pills -->
+        <div id="recent-track-pills" class="mt-4 flex flex-wrap items-center gap-2 text-xs"></div>
+      </div>
+
+      <!-- Tracker Result Card -->
+      <div id="track-result-card" class="hidden bg-white rounded-2xl shadow-sm border border-amber-900/10 overflow-hidden">
+        <!-- Prominent READY FOR PICKUP Alert Banner -->
+        <div id="track-ready-banner" class="hidden bg-emerald-600 text-white p-5 sm:p-6 ready-pulse">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-extrabold uppercase tracking-wider">Ready Now</span>
+                <h3 class="text-xl font-extrabold mt-0.5">READY FOR PICKUP!</h3>
+                <p id="track-ready-address" class="text-xs sm:text-sm text-emerald-50 mt-0.5"></p>
+              </div>
+            </div>
+            <div class="bg-emerald-700/80 px-4 py-2.5 rounded-xl text-xs">
+              <p class="text-emerald-200">Scheduled Slot</p>
+              <p id="track-ready-slot" class="font-bold text-white text-sm"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-6 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <span id="track-order-id" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700"></span>
+              <h3 id="track-customer-name" class="text-lg font-extrabold text-slate-900 mt-1.5"></h3>
+              <p id="track-pickup-meta" class="text-xs text-slate-500 mt-0.5"></p>
+            </div>
+            <div class="sm:text-right">
+              <span id="track-status-pill" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold"></span>
+              <p id="track-total-meta" class="text-sm font-bold text-slate-900 mt-1.5"></p>
+            </div>
+          </div>
+
+          <!-- 4-Step Visual Progress Tracker -->
+          <div id="track-stepper" class="grid grid-cols-1 sm:grid-cols-4 gap-3"></div>
+
+          <!-- Items Summary -->
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-sm">
+            <p class="text-xs font-bold uppercase text-slate-400 mb-1">Ordered Items</p>
+            <p id="track-items-summary" class="font-medium text-slate-800"></p>
+          </div>
+
+          <!-- Browser Ready Alert + WhatsApp Dispatch Desk -->
+          <div class="flex flex-col sm:flex-row gap-3 pt-1">
+            <button type="button" id="enable-browser-alert-btn"
+              class="flex-1 py-3 px-4 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+              <span id="browser-alert-label">Enable Browser Ready Alert</span>
+            </button>
+            <a id="track-whatsapp-desk-btn" href="#" target="_blank" rel="noopener noreferrer"
+              class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition">
+              <span>Chat with Dispatch on WhatsApp</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Not Found State -->
+      <div id="track-not-found" class="hidden bg-white rounded-2xl border border-slate-200 p-8 text-center">
+        <p class="text-base font-bold text-slate-800">Order Not Found</p>
+        <p class="text-xs text-slate-500 mt-1">Double-check your Order ID or phone number, or contact Dispatch on WhatsApp.</p>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: STAFF DISPATCH & NOTIFY DASHBOARD                           -->
+    <!-- =================================================================== -->
+    <div id="view-staff" class="view-section hidden space-y-5">
+
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-white rounded-2xl p-4 border border-amber-900/10 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">Total Orders</p>
+          <p id="kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-amber-900/10 shadow-sm">
+          <p class="text-xs font-semibold text-amber-700">Pending Payment</p>
+          <p id="kpi-pending" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-amber-900/10 shadow-sm">
+          <p class="text-xs font-semibold text-blue-700">Baking / Packing</p>
+          <p id="kpi-baking" class="text-2xl font-extrabold text-blue-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200 bg-emerald-50/40 shadow-sm">
+          <p class="text-xs font-semibold text-emerald-800">Ready for Pickup</p>
+          <p id="kpi-ready" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+          <p id="kpi-ready-sub" class="text-[11px] text-emerald-700/80 font-medium mt-0.5">0 awaiting alert • 0 notified</p>
+        </div>
+      </div>
+
+      <!-- Toolbar: Filters, Search & Sync -->
+      <div class="bg-white rounded-2xl p-4 border border-amber-900/10 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div id="staff-filter-tabs" class="flex flex-wrap gap-1.5">
+          <button type="button" data-status="All" class="staff-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-950 text-amber-400 cursor-pointer">All</button>
+          <button type="button" data-status="Pending Payment" class="staff-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Pending</button>
+          <button type="button" data-status="Payment Verified" class="staff-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Verified</button>
+          <button type="button" data-status="Baking / Packing" class="staff-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Baking</button>
+          <button type="button" data-status="Ready for Pickup" class="staff-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 cursor-pointer">Ready</button>
+          <button type="button" data-status="Picked Up" class="staff-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Picked Up</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="text" id="staff-search" placeholder="Search customer or ID..."
+            class="flex-1 lg:w-56 px-3.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <button type="button" id="sync-sheet-btn"
+            class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shrink-0 transition cursor-pointer">
+            Sync Sheet
+          </button>
+        </div>
+      </div>
+
+      <!-- Orders List -->
+      <div id="staff-orders-list" class="space-y-4"></div>
+    </div>
+  </main>
+
+  <!-- Mobile Sticky Bottom Bar (Order View Only) -->
+  <div id="mobile-sticky-bar" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950 text-white border-t border-slate-800 px-4 py-3 shadow-2xl">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+      <div>
+        <p id="mobile-total-qty" class="text-xs text-slate-400 font-medium">0 loaves selected</p>
+        <p id="mobile-total-amount" class="text-lg font-extrabold text-amber-400 leading-tight">₦0</p>
+      </div>
+      <button type="button" id="mobile-checkout-btn"
+        class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-sm transition cursor-pointer">
+        Submit Order
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: SEND PICKUP NOTIFICATION DRAWER / MODAL                      -->
+  <!-- ===================================================================== -->
+  <div id="notify-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="p-4 sm:p-5 bg-emerald-700 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold">Send Pickup Ready Notification</h3>
+          <p id="notify-modal-subtitle" class="text-xs text-emerald-100 mt-0.5"></p>
+        </div>
+        <button type="button" id="close-notify-modal" class="p-2 rounded-lg hover:bg-emerald-600 text-emerald-100 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs">
+          <span>Customer Preferred Alerts: <strong id="notify-modal-pref" class="text-amber-900"></strong></span>
+          <span id="notify-modal-phone" class="font-mono font-bold text-slate-700"></span>
+        </div>
+
+        <div>
+          <label for="notify-message-box" class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Editable Pickup Message Preview</label>
+          <textarea id="notify-message-box" rows="5"
+            class="w-full p-3 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+
+        <!-- 4 Notification Action Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" id="send-whatsapp-btn"
+            class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+            <span>1. WhatsApp Alert (1-Click)</span>
+          </button>
+          <button type="button" id="send-sms-btn"
+            class="py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+            <span>2. SMS Alert (App / Termii)</span>
+          </button>
+          <button type="button" id="send-email-btn"
+            class="py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+            <span>3. Email Alert (Auto / Mail)</span>
+          </button>
+          <a id="send-call-btn" href="#"
+            class="py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-2 transition">
+            <span>4. Direct Phone Call</span>
+          </a>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="copy-notify-msg-btn" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs cursor-pointer">
+            Copy Message
+          </button>
+          <button type="button" id="test-browser-alert-btn" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs cursor-pointer">
+            Test Browser Alert
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: VIEW PAYMENT RECEIPT MODAL                                   -->
+  <!-- ===================================================================== -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="p-4 bg-slate-950 text-white flex items-center justify-between">
+        <h3 id="receipt-modal-title" class="text-sm font-bold truncate">Payment Receipt</h3>
+        <button type="button" id="close-receipt-modal" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 cursor-pointer">✕</button>
+      </div>
+      <div id="receipt-modal-body" class="p-5 text-center bg-slate-50 max-h-[75vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: SHEET & ALERT SETUP MODAL                                    -->
+  <!-- ===================================================================== -->
+  <div id="setup-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="p-4 sm:p-5 bg-slate-950 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold">Google Sheets, Drive &amp; Pickup Alert Setup</h3>
+          <p class="text-xs text-slate-400">Configure live sync, bank account, dispatch WhatsApp &amp; Apps Script</p>
+        </div>
+        <button type="button" id="close-setup-btn" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-5 text-sm">
+        <div>
+          <label for="gas-url-input" class="block font-bold text-slate-800 mb-1">Google Apps Script Web App URL (<code class="text-xs">/exec</code>)</label>
+          <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+            class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <p class="text-xs text-slate-500 mt-1">Leave blank to run in Demo Mode (localStorage).</p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <p class="font-bold text-slate-800 text-xs uppercase tracking-wider">Bakery Bank, Dispatch &amp; Pickup Details</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Bank Name</label>
+              <input type="text" id="setup-bank-name" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Account Number</label>
+              <input type="text" id="setup-account-number" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Account Name</label>
+              <input type="text" id="setup-account-name" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Dispatch WhatsApp / Phone</label>
+              <input type="text" id="setup-dispatch-phone" placeholder="0803 000 0000" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Bakery Pickup Address</label>
+              <input type="text" id="setup-pickup-address" placeholder="Finger Chops Bakery Dispatch Gate" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 5-Step Setup Instructions + Code.gs -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="font-bold text-slate-800">Complete Google Apps Script (<code class="text-terracotta">Code.gs</code>)</label>
+            <button type="button" id="copy-gas-code-btn" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs cursor-pointer">
+              Copy Code.gs
+            </button>
+          </div>
+          <ol class="text-xs text-slate-600 space-y-1 mb-2.5 list-decimal list-inside bg-amber-50/70 p-3 rounded-xl border border-amber-200/70">
+            <li>Open your Google Sheet &rarr; <strong>Extensions &rarr; Apps Script</strong>.</li>
+            <li>Paste the <code>Code.gs</code> snippet below and click <strong>Save</strong>.</li>
+            <li>Click <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>).</li>
+            <li>Copy the Web App <code>/exec</code> URL and paste it in the box above.</li>
+            <li>For automatic Email/SMS alerts when editing Column N in Sheets: go to <strong>Triggers (Clock Icon) &rarr; Add Trigger</strong> &rarr; Choose <code>onOrderStatusEdit</code> &rarr; Event type: <strong>On edit</strong> &rarr; Save.</li>
+          </ol>
+          <pre id="gas-code-block" class="bg-slate-950 text-amber-100 text-[11px] leading-relaxed p-3.5 rounded-xl overflow-x-auto max-h-56 font-mono"></pre>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2.5">
+        <button type="button" id="cancel-setup-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-200 cursor-pointer">Cancel</button>
+        <button type="button" id="save-setup-btn" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm cursor-pointer">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT                                                -->
+  <!-- ===================================================================== -->
+  <script>
+    // 1. VERIFIED WHOLESALE PRODUCT CATALOG (NGN)
+    const PRODUCTS = [
+      { id: 'mini', name: 'Fingerchops mini bread (Wholesale)', price: 290 },
+      { id: 'delight', name: 'Delight bread (Wholesale)', price: 300 },
+      { id: 'crown', name: 'Crown Delight Bread (Wholesale)', price: 400 },
+      { id: 'small-large', name: 'Small Large bread (Wholesale)', price: 600 },
+      { id: 'normal-large', name: 'Normal Large bread (Wholesale)', price: 1080 },
+      { id: 'wheat', name: 'Wheat bread (Wholesale)', price: 1150 },
+      { id: 'economy', name: 'Economy Loaf (Wholesale)', price: 1400 },
+      { id: 'extra-large', name: 'Extra Large bread (Wholesale)', price: 1620 },
+      { id: 'mixed-fruit', name: 'Mixed Fruit bread (Wholesale)', price: 1680 },
+    ];
+
+    const ORDER_STATUSES = [
+      'Pending Payment',
+      'Payment Verified',
+      'Baking / Packing',
+      'Ready for Pickup',
+      'Picked Up',
+      'Cancelled',
+    ];
+
+    // 2. COMPLETE GOOGLE APPS SCRIPT (doPost, doGet, onOrderStatusEdit)
+    const GAS_CODE_SNIPPET = `// =========================================================================
+// FINGER CHOPS VENTURES — GOOGLE SHEETS, DRIVE & PICKUP ALERTS (Code.gs)
+// =========================================================================
+function getOrCreateSheets() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ordersSheet = ss.getSheetByName("Orders");
+  if (!ordersSheet) {
+    ordersSheet = ss.insertSheet("Orders");
+    ordersSheet.appendRow([
+      "Timestamp", "Order ID", "Customer Name", "Phone", "Email",
+      "Notify Via", "Pickup Date", "Pickup Time", "Items Summary",
+      "Total Loaves", "Total Amount (NGN)", "Payment Ref", "Receipt Link",
+      "Order Status", "Notified?", "Notified At", "WhatsApp Alert Link"
+    ]);
+    ordersSheet.getRange(1, 1, 1, 17).setFontWeight("bold");
+  }
+  var settingsSheet = ss.getSheetByName("Notification Settings");
+  if (!settingsSheet) {
+    settingsSheet = ss.insertSheet("Notification Settings");
+    settingsSheet.appendRow(["Setting", "Value"]);
+    settingsSheet.appendRow(["Bakery Pickup Address", "Finger Chops Ventures Dispatch Gate"]);
+    settingsSheet.appendRow(["Enable Auto Email", "YES"]);
+    settingsSheet.appendRow(["Enable Termii SMS", "NO"]);
+    settingsSheet.appendRow(["Termii API Key", ""]);
+    settingsSheet.appendRow(["Termii Sender ID", "FingerChops"]);
+  }
+  return { ordersSheet: ordersSheet, settingsSheet: settingsSheet };
+}
+
+function normalizeNgPhone(phone) {
+  var d = String(phone || "").replace(/\\D/g, "");
+  if (d.indexOf("0") === 0 && d.length === 11) return "234" + d.slice(1);
+  return d;
+}
+
+function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var sheets = getOrCreateSheets();
+    var sheet = sheets.ordersSheet;
+
+    // Action A: Update Status or Log Notification from Staff Dispatch Dashboard
+    if (data.action === "updateStatus" || data.action === "sendNotification") {
+      var rows = sheet.getDataRange().getValues();
+      for (var i = 1; i < rows.length; i++) {
+        if (String(rows[i][1]) === String(data.orderId)) {
+          if (data.status) sheet.getRange(i + 1, 14).setValue(data.status);
+          if (data.action === "sendNotification") {
+            if (data.channel === "Email" && data.email) {
+              MailApp.sendEmail({
+                to: data.email,
+                subject: "Your Finger Chops Order " + data.orderId + " is READY for Pickup!",
+                htmlBody: "<p>" + String(data.message || "").replace(/\\n/g, "<br>") + "</p>"
+              });
+            }
+            if (data.channel === "SMS" && data.phone) {
+              sendTermiiSmsIfEnabled(sheets.settingsSheet, data.phone, data.message);
+            }
+            sheet.getRange(i + 1, 15).setValue("Sent - " + (data.channel || "Manual"));
+            sheet.getRange(i + 1, 16).setValue(new Date());
+          }
+          return ContentService.createTextOutput(JSON.stringify({ status: "success" })).setMimeType(ContentService.MimeType.JSON);
+        }
+      }
+      return ContentService.createTextOutput(JSON.stringify({ status: "not_found" })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // Action B: New Customer Order Submission
+    var receiptUrl = "No receipt";
+    if (data.receiptBase64 && data.receiptFileName) {
+      var folders = DriveApp.getFoldersByName("Finger Chops Receipts");
+      var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder("Finger Chops Receipts");
+      var blob = Utilities.newBlob(Utilities.base64Decode(data.receiptBase64), data.receiptMimeType, data.orderId + "_" + data.receiptFileName);
+      var file = folder.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      receiptUrl = file.getUrl();
+    }
+
+    var rowNum = sheet.getLastRow() + 1;
+    var waPhone = normalizeNgPhone(data.phone);
+    var waFormula = '=HYPERLINK("https://wa.me/' + waPhone + '?text=" & ENCODEURL("Hello " & C' + rowNum + ' & ", your Finger Chops order " & B' + rowNum + ' & " (" & J' + rowNum + ' & " loaves) is READY FOR PICKUP! Slot: " & G' + rowNum + ' & " at " & H' + rowNum + '), "Send WhatsApp")';
+
+    sheet.appendRow([
+      new Date(), data.orderId, data.customerName, "'" + data.phone, data.email || "",
+      (data.notifyChannels || []).join(", "), data.pickupDate, data.pickupTime,
+      data.itemsSummary, data.totalQty, data.totalAmount, data.paymentRef || "",
+      receiptUrl, "Pending Payment", "No", "", waFormula
+    ]);
+
+    return ContentService.createTextOutput(JSON.stringify({ status: "success", orderId: data.orderId, receiptUrl: receiptUrl })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  var sheet = getOrCreateSheets().ordersSheet;
+  var rows = sheet.getDataRange().getValues();
+  var orders = [];
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i];
+    if (!r[1]) continue;
+    orders.push({
+      timestamp: r[0], orderId: String(r[1]), customerName: String(r[2]),
+      phone: String(r[3]), email: String(r[4]), notifyChannels: String(r[5]).split(/,\\s*/).filter(Boolean),
+      pickupDate: String(r[6]), pickupTime: String(r[7]), itemsSummary: String(r[8]),
+      totalQty: Number(r[9]) || 0, totalAmount: Number(r[10]) || 0, paymentRef: String(r[11]),
+      receiptUrl: String(r[12]), status: String(r[13] || "Pending Payment"),
+      notifiedStatus: String(r[14] || "No"), notifiedAt: r[15] ? String(r[15]) : ""
+    });
+  }
+  if (e && e.parameter && e.parameter.orderId) {
+    var q = String(e.parameter.orderId).toLowerCase();
+    var match = orders.filter(function(o) { return o.orderId.toLowerCase() === q || o.phone.indexOf(q) !== -1; })[0] || null;
+    return ContentService.createTextOutput(JSON.stringify({ order: match })).setMimeType(ContentService.MimeType.JSON);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ orders: orders.reverse() })).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Installable onEdit Trigger: Auto-notify when Column N ("Order Status") becomes "Ready for Pickup"
+function onOrderStatusEdit(e) {
+  if (!e || !e.range) return;
+  var sheet = e.range.getSheet();
+  if (sheet.getName() !== "Orders" || e.range.getColumn() !== 14 || e.value !== "Ready for Pickup") return;
+
+  var row = e.range.getRow();
+  var vals = sheet.getRange(row, 1, 1, 16).getValues()[0];
+  var settingsSheet = getOrCreateSheets().settingsSheet;
+  var cfg = getSettingsMap(settingsSheet);
+  var msg = "Hello " + vals[2] + ", your Finger Chops Ventures order " + vals[1] + " (" + vals[9] + " loaves) is READY FOR PICKUP at " + (cfg["Bakery Pickup Address"] || "our dispatch gate") + ". Scheduled slot: " + vals[6] + " at " + vals[7] + ".";
+
+  var sent = [];
+  if (cfg["Enable Auto Email"] === "YES" && vals[4]) {
+    MailApp.sendEmail({ to: vals[4], subject: "Order " + vals[1] + " Ready for Pickup - Finger Chops", htmlBody: "<p>" + msg + "</p>" });
+    sent.push("Email");
+  }
+  if (sendTermiiSmsIfEnabled(settingsSheet, vals[3], msg)) {
+    sent.push("SMS");
+  }
+  if (sent.length > 0) {
+    sheet.getRange(row, 15).setValue("Sent - " + sent.join(" & "));
+    sheet.getRange(row, 16).setValue(new Date());
+  }
+}
+
+function getSettingsMap(settingsSheet) {
+  var rows = settingsSheet.getDataRange().getValues();
+  var map = {};
+  for (var i = 1; i < rows.length; i++) map[String(rows[i][0])] = String(rows[i][1]);
+  return map;
+}
+
+function sendTermiiSmsIfEnabled(settingsSheet, phone, message) {
+  var cfg = getSettingsMap(settingsSheet);
+  if (cfg["Enable Termii SMS"] !== "YES" || !cfg["Termii API Key"]) return false;
+  var payload = {
+    to: normalizeNgPhone(phone),
+    from: cfg["Termii Sender ID"] || "FingerChops",
+    sms: message,
+    type: "plain",
+    channel: "generic",
+    api_key: cfg["Termii API Key"]
+  };
+  UrlFetchApp.fetch("https://api.ng.termii.com/api/sms/send", {
+    method: "post", contentType: "application/json", payload: JSON.stringify(payload), muteHttpExceptions: true
+  });
+  return true;
+}`;
+
+    // 3. DEMO SEED ORDERS (Pre-populated if localStorage is empty)
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function createDemoOrders() {
+      const today = getTodayISO();
+      return [
+        {
+          orderId: 'FC-20261204-101',
+          customerName: 'Agboro Wholesale Stores',
+          phone: '08034567890',
+          email: 'agboro.stores@example.com',
+          notifyChannels: ['WhatsApp', 'SMS'],
+          pickupDate: today,
+          pickupTime: '10:30 AM',
+          notes: 'Driver Emeka - Toyota Hiace (PHC-402)',
+          itemsSummary: 'Extra Large bread x150, Fingerchops mini bread x200',
+          totalQty: 350,
+          totalAmount: 301000,
+          paymentRef: 'GTB Transfer - Agboro',
+          receiptFileName: 'agboro_gtb_receipt.jpg',
+          receiptDataUrl: '',
+          status: 'Ready for Pickup',
+          notifiedStatus: 'No',
+          notifiedAt: '',
+          createdAt: new Date(Date.now() - 3600000).toISOString(),
+        },
+        {
+          orderId: 'FC-20261204-102',
+          customerName: 'Ginika Distributors',
+          phone: '08067891234',
+          email: 'ginika.orders@example.com',
+          notifyChannels: ['WhatsApp', 'Email'],
+          pickupDate: today,
+          pickupTime: '12:00 PM',
+          notes: 'Pack Wheat bread separately',
+          itemsSummary: 'Delight bread x120, Normal Large bread x60, Wheat bread x20',
+          totalQty: 200,
+          totalAmount: 123800,
+          paymentRef: 'Zenith Transfer - Ginika',
+          receiptFileName: 'ginika_zenith_slip.png',
+          receiptDataUrl: '',
+          status: 'Baking / Packing',
+          notifiedStatus: 'No',
+          notifiedAt: '',
+          createdAt: new Date(Date.now() - 1800000).toISOString(),
+        },
+        {
+          orderId: 'FC-20261204-103',
+          customerName: 'Hon Evans Ventures',
+          phone: '08123456789',
+          email: '',
+          notifyChannels: ['WhatsApp', 'Phone Call'],
+          pickupDate: today,
+          pickupTime: '02:00 PM',
+          notes: 'Call dispatch 15 mins before arrival',
+          itemsSummary: 'Fingerchops mini bread x300, Crown Delight Bread x100',
+          totalQty: 400,
+          totalAmount: 127000,
+          paymentRef: 'Access Bank - Hon Evans',
+          receiptFileName: 'hon_evans_receipt.pdf',
+          receiptDataUrl: '',
+          status: 'Pending Payment',
+          notifiedStatus: 'No',
+          notifiedAt: '',
+          createdAt: new Date(Date.now() - 600000).toISOString(),
+        },
+      ];
+    }
+
+    // 4. APPLICATION STATE
+    const state = {
+      activeView: 'order',
+      cart: {},
+      receipt: null,
+      orders: [],
+      staffFilter: 'All',
+      activeNotifyOrderId: null,
+      trackedOrderId: null,
+      browserAlertsEnabled: false,
+      settings: {
+        gasUrl: localStorage.getItem('fc_gas_url') || '',
+        bankName: localStorage.getItem('fc_bank_name') || 'Zenith Bank Plc',
+        accountNumber: localStorage.getItem('fc_account_number') || '1012345678',
+        accountName: localStorage.getItem('fc_account_name') || 'Finger Chops Ventures',
+        dispatchPhone: localStorage.getItem('fc_dispatch_phone') || '0803 123 4567',
+        pickupAddress: localStorage.getItem('fc_pickup_address') || 'Finger Chops Ventures Bakery, Main Dispatch Gate',
+      },
+    };
+
+    function loadOrders() {
+      try {
+        const saved = localStorage.getItem('fc_orders_v2');
+        state.orders = saved ? JSON.parse(saved) : createDemoOrders();
+      } catch {
+        state.orders = createDemoOrders();
+      }
+      saveOrders();
+    }
+
+    function saveOrders() {
+      try {
+        localStorage.setItem('fc_orders_v2', JSON.stringify(state.orders));
+      } catch (e) {
+        // Fallback if base64 receipts exceed localStorage quota
+        const stripped = state.orders.map(o => ({ ...o, receiptDataUrl: '' }));
+        localStorage.setItem('fc_orders_v2', JSON.stringify(stripped));
+      }
+      updateStaffBadge();
+    }
+
+    // 5. UTILITY HELPERS
+    function formatNaira(n) {
+      return '₦' + Number(n || 0).toLocaleString('en-NG');
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(2) + ' MB';
+    }
+
+    function normalizeNgPhone(phone) {
+      const digits = String(phone || '').replace(/\D/g, '');
+      if (digits.startsWith('0') && digits.length === 11) return '234' + digits.slice(1);
+      if (digits.startsWith('234')) return digits;
+      return digits;
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'error'
+        ? 'bg-red-600 text-white'
+        : 'bg-slate-950 text-white border border-amber-500/40';
+      el.className = `${cls} px-4 py-3 rounded-xl shadow-lg text-sm font-medium pointer-events-auto transition-all duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-1');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function generateOrderId() {
+      const d = new Date();
+      const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      return `FC-${ymd}-${Math.floor(100 + Math.random() * 900)}`;
+    }
+
+    function formatTime24To12(t) {
+      if (!t) return '';
+      const [hStr, m] = t.split(':');
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${String(h).padStart(2, '0')}:${m} ${ampm}`;
+    }
+
+    function getStatusBadgeClass(status) {
+      switch (status) {
+        case 'Ready for Pickup': return 'bg-emerald-100 text-emerald-800 border border-emerald-300';
+        case 'Baking / Packing': return 'bg-blue-100 text-blue-800 border border-blue-200';
+        case 'Payment Verified': return 'bg-indigo-100 text-indigo-800 border border-indigo-200';
+        case 'Picked Up': return 'bg-slate-200 text-slate-700';
+        case 'Cancelled': return 'bg-red-100 text-red-700';
+        default: return 'bg-amber-100 text-amber-800 border border-amber-200';
+      }
+    }
+
+    // 6. VIEW NAVIGATION
+    function switchView(viewName) {
+      state.activeView = viewName;
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.view === viewName;
+        btn.className = active
+          ? 'nav-tab py-2 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition cursor-pointer bg-amber-500 text-slate-950 shadow-sm'
+          : 'nav-tab py-2 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-800';
+      });
+
+      const showMobileBar = viewName === 'order' && !document.getElementById('order-form').classList.contains('hidden');
+      document.getElementById('mobile-sticky-bar').classList.toggle('hidden', !showMobileBar);
+
+      if (viewName === 'track') renderRecentTrackPills();
+      if (viewName === 'staff') renderStaffDashboard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 7. VIEW 1: CATALOG, CART & FORM LOGIC
+    function renderProducts(filter = '') {
+      const container = document.getElementById('product-list');
+      const q = filter.trim().toLowerCase();
+      const list = PRODUCTS.filter(p => p.name.toLowerCase().includes(q));
+      if (!list.length) {
+        container.innerHTML = `<div class="sm:col-span-2 py-8 text-center text-slate-400 text-sm">No bread products match "${filter}".</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(p => {
+        const qty = state.cart[p.id] || 0;
+        const sub = qty * p.price;
+        const ring = qty > 0 ? 'border-amber-400 bg-amber-50/40 ring-1 ring-amber-400/40' : 'border-slate-200 bg-white hover:border-amber-300';
+        return `
+          <div class="rounded-2xl border ${ring} p-3.5 transition flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 leading-snug">${p.name}</h3>
+                <p class="text-xs font-semibold text-terracotta mt-0.5">${formatNaira(p.price)} <span class="text-slate-400 font-normal">/ loaf</span></p>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-[10px] uppercase text-slate-400 block">Subtotal</span>
+                <span class="text-sm font-extrabold ${qty > 0 ? 'text-slate-900' : 'text-slate-400'}" data-subtotal="${p.id}">${formatNaira(sub)}</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="adjustQty('${p.id}', -1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-base flex items-center justify-center cursor-pointer">−</button>
+                <input type="number" min="0" step="1" inputmode="numeric" value="${qty > 0 ? qty : ''}" placeholder="0"
+                  onchange="setQty('${p.id}', this.value)" oninput="setQty('${p.id}', this.value, true)"
+                  class="w-16 h-9 text-center text-sm font-bold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                <button type="button" onclick="adjustQty('${p.id}', 1)" class="w-9 h-9 rounded-xl bg-slate-950 hover:bg-slate-800 text-amber-400 font-bold text-base flex items-center justify-center cursor-pointer">+</button>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="adjustQty('${p.id}', 10)" class="px-2 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer">+10</button>
+                <button type="button" onclick="adjustQty('${p.id}', 50)" class="px-2 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer">+50</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function adjustQty(id, delta) {
+      const next = Math.max(0, (state.cart[id] || 0) + delta);
+      if (next === 0) delete state.cart[id]; else state.cart[id] = next;
+      renderProducts(document.getElementById('product-search').value);
+      updateSummary();
+    }
+
+    function setQty(id, val, live = false) {
+      const n = parseInt(val, 10);
+      const next = isNaN(n) || n <= 0 ? 0 : n;
+      if (next === 0) delete state.cart[id]; else state.cart[id] = next;
+      if (live) {
+        const p = PRODUCTS.find(x => x.id === id);
+        const el = document.querySelector(`[data-subtotal="${id}"]`);
+        if (el && p) el.textContent = formatNaira(next * p.price);
+      } else {
+        renderProducts(document.getElementById('product-search').value);
+      }
+      updateSummary();
+    }
+
+    function getCartTotals() {
+      let totalQty = 0, totalAmount = 0;
+      const items = [];
+      PRODUCTS.forEach(p => {
+        const qty = state.cart[p.id] || 0;
+        if (qty > 0) {
+          const subtotal = qty * p.price;
+          totalQty += qty;
+          totalAmount += subtotal;
+          items.push({ ...p, qty, subtotal });
+        }
+      });
+      return { items, totalQty, totalAmount };
+    }
+
+    function updateSummary() {
+      const { items, totalQty, totalAmount } = getCartTotals();
+      const emptyEl = document.getElementById('summary-empty');
+      const listEl = document.getElementById('summary-items');
+      const clearBtn = document.getElementById('clear-cart-btn');
+
+      if (!items.length) {
+        emptyEl.classList.remove('hidden');
+        listEl.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        listEl.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+        document.getElementById('error-cart').classList.add('hidden');
+        listEl.innerHTML = items.map(i => `
+          <li class="py-2 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-semibold text-slate-800 truncate">${i.name.replace(' (Wholesale)', '')}</p>
+              <p class="text-xs text-slate-400">${i.qty.toLocaleString()} × ${formatNaira(i.price)}</p>
+            </div>
+            <span class="font-bold text-slate-900 shrink-0">${formatNaira(i.subtotal)}</span>
+          </li>`).join('');
+      }
+
+      const qtyText = `${totalQty.toLocaleString()} ${totalQty === 1 ? 'loaf' : 'loaves'}`;
+      document.getElementById('summary-total-qty').textContent = qtyText;
+      document.getElementById('summary-total-amount').textContent = formatNaira(totalAmount);
+      document.getElementById('bank-amount-to-pay').textContent = formatNaira(totalAmount);
+      document.getElementById('mobile-total-qty').textContent = `${qtyText} selected`;
+      document.getElementById('mobile-total-amount').textContent = formatNaira(totalAmount);
+    }
+
+    function getSelectedNotifyChannels() {
+      return Array.from(document.querySelectorAll('input[name="notifyChannel"]:checked')).map(cb => cb.value);
+    }
+
+    function syncNotifyPillStyles() {
+      let emailSelected = false;
+      document.querySelectorAll('.notify-pill').forEach(label => {
+        const cb = label.querySelector('input');
+        if (cb.checked) {
+          label.className = 'notify-pill cursor-pointer select-none flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 font-bold text-xs sm:text-sm transition';
+          if (cb.value === 'Email') emailSelected = true;
+        } else {
+          label.className = 'notify-pill cursor-pointer select-none flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-semibold text-xs sm:text-sm transition hover:border-amber-400';
+        }
+      });
+      const badge = document.getElementById('email-req-badge');
+      badge.innerHTML = emailSelected
+        ? '<span class="text-red-500 font-bold">* Required for Email Alert</span>'
+        : '(Optional — required if Email Alert is selected)';
+    }
+
+    function handleReceiptFile(file) {
+      if (!file) return;
+      const allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+      if (!allowed.includes(file.type)) { showToast('Use JPG, PNG, WEBP, or PDF.', 'error'); return; }
+      if (file.size > 5 * 1024 * 1024) { showToast('File exceeds 5MB limit.', 'error'); return; }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        state.receipt = {
+          fileName: file.name,
+          mimeType: file.type,
+          size: file.size,
+          base64: dataUrl.split(',')[1],
+          dataUrl,
+        };
+        document.getElementById('receipt-dropzone').classList.add('hidden');
+        document.getElementById('receipt-preview-card').classList.remove('hidden');
+        document.getElementById('error-receipt').classList.add('hidden');
+        document.getElementById('receipt-filename').textContent = file.name;
+        document.getElementById('receipt-filesize').textContent = formatFileSize(file.size);
+
+        const thumb = document.getElementById('receipt-thumb');
+        const pdf = document.getElementById('receipt-pdf-badge');
+        if (file.type === 'application/pdf') {
+          thumb.classList.add('hidden'); pdf.classList.remove('hidden');
+        } else {
+          pdf.classList.add('hidden'); thumb.src = dataUrl; thumb.classList.remove('hidden');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearReceipt() {
+      state.receipt = null;
+      document.getElementById('receipt-input').value = '';
+      document.getElementById('receipt-preview-card').classList.add('hidden');
+      document.getElementById('receipt-dropzone').classList.remove('hidden');
+    }
+
+    async function handleOrderSubmit(e) {
+      e.preventDefault();
+      const { items, totalQty, totalAmount } = getCartTotals();
+      const name = document.getElementById('customer-name').value.trim();
+      const phone = document.getElementById('customer-phone').value.trim();
+      const email = document.getElementById('customer-email').value.trim();
+      const channels = getSelectedNotifyChannels();
+      const date = document.getElementById('pickup-date').value;
+      const slot = document.getElementById('pickup-time-slot').value;
+      const customTime = document.getElementById('pickup-custom-time').value;
+
+      let valid = true;
+      document.getElementById('error-cart').classList.toggle('hidden', items.length > 0);
+      if (!items.length) valid = false;
+
+      document.getElementById('error-customer-name').classList.toggle('hidden', !!name);
+      if (!name) valid = false;
+
+      document.getElementById('error-customer-phone').classList.toggle('hidden', phone.length >= 7);
+      if (phone.length < 7) valid = false;
+
+      const emailNeeded = channels.includes('Email');
+      const emailOk = !emailNeeded || (email.includes('@') && email.includes('.'));
+      document.getElementById('error-customer-email').classList.toggle('hidden', emailOk);
+      if (!emailOk) valid = false;
+
+      document.getElementById('error-notify-channels').classList.toggle('hidden', channels.length > 0);
+      if (!channels.length) valid = false;
+
+      document.getElementById('error-pickup-date').classList.toggle('hidden', !!date);
+      if (!date) valid = false;
+
+      const timeOk = slot && (slot !== 'custom' || !!customTime);
+      document.getElementById('error-pickup-time').classList.toggle('hidden', timeOk);
+      if (!timeOk) valid = false;
+
+      document.getElementById('error-receipt').classList.toggle('hidden', !!state.receipt);
+      if (!state.receipt) valid = false;
+
+      if (!valid) {
+        showToast('Please complete all required fields.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('submit-order-btn');
+      btn.disabled = true;
+      document.getElementById('submit-btn-text').textContent = state.settings.gasUrl ? 'Sending to Google Sheets...' : 'Generating Pickup Slip...';
+      document.getElementById('submit-btn-arrow').classList.add('hidden');
+      document.getElementById('submit-btn-spinner').classList.remove('hidden');
+
+      const pickupTime = slot === 'custom' ? formatTime24To12(customTime) : slot;
+      const orderObj = {
+        orderId: generateOrderId(),
+        customerName: name,
+        phone,
+        email,
+        notifyChannels: channels,
+        pickupDate: date,
+        pickupTime,
+        notes: document.getElementById('order-notes').value.trim(),
+        itemsSummary: items.map(i => `${i.name.replace(' (Wholesale)', '')} x${i.qty}`).join(', '),
+        totalQty,
+        totalAmount,
+        paymentRef: document.getElementById('payment-ref').value.trim(),
+        receiptFileName: state.receipt.fileName,
+        receiptMimeType: state.receipt.mimeType,
+        receiptDataUrl: state.receipt.dataUrl,
+        status: 'Pending Payment',
+        notifiedStatus: 'No',
+        notifiedAt: '',
+        createdAt: new Date().toISOString(),
+      };
+
+      try {
+        if (state.settings.gasUrl) {
+          await fetch(state.settings.gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ ...orderObj, receiptBase64: state.receipt.base64 }),
+          });
+          showToast('Order logged to Google Sheets & Drive!');
+        } else {
+          await new Promise(r => setTimeout(r, 500));
+        }
+
+        state.orders.unshift(orderObj);
+        saveOrders();
+        showConfirmationTicket(orderObj, items);
+      } catch (err) {
+        showToast('Network error submitting order.', 'error');
+      } finally {
+        btn.disabled = false;
+        document.getElementById('submit-btn-text').textContent = 'Submit Wholesale Order';
+        document.getElementById('submit-btn-arrow').classList.remove('hidden');
+        document.getElementById('submit-btn-spinner').classList.add('hidden');
+      }
+    }
+
+    function showConfirmationTicket(order, items) {
+      document.getElementById('order-form').classList.add('hidden');
+      document.getElementById('mobile-sticky-bar').classList.add('hidden');
+      document.getElementById('confirmation-view').classList.remove('hidden');
+      document.getElementById('demo-mode-banner').classList.toggle('hidden', !!state.settings.gasUrl);
+
+      document.getElementById('ticket-order-id').textContent = order.orderId;
+      document.getElementById('ticket-customer').textContent = order.customerName;
+      document.getElementById('ticket-phone').textContent = order.phone + (order.email ? ` • ${order.email}` : '');
+      document.getElementById('ticket-pickup').textContent = `${order.pickupDate} at ${order.pickupTime}`;
+      document.getElementById('ticket-channels').textContent = `Pickup Alerts: ${order.notifyChannels.join(', ')}`;
+
+      const notesWrap = document.getElementById('ticket-notes-wrap');
+      if (order.notes) {
+        notesWrap.classList.remove('hidden');
+        document.getElementById('ticket-notes').textContent = order.notes;
+      } else {
+        notesWrap.classList.add('hidden');
+      }
+
+      document.getElementById('ticket-items-body').innerHTML = items.map(i => `
+        <tr>
+          <td class="py-2.5 px-3.5 font-medium text-slate-800">${i.name}</td>
+          <td class="py-2.5 px-3 text-right font-semibold">${i.qty.toLocaleString()}</td>
+          <td class="py-2.5 px-3.5 text-right font-bold">${formatNaira(i.subtotal)}</td>
+        </tr>`).join('');
+      document.getElementById('ticket-total-qty').textContent = `${order.totalQty.toLocaleString()} loaves`;
+      document.getElementById('ticket-total-amount').textContent = formatNaira(order.totalAmount);
+
+      document.getElementById('ticket-track-btn').onclick = () => {
+        switchView('track');
+        document.getElementById('track-query-input').value = order.orderId;
+        lookupOrder(order.orderId);
+      };
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 8. VIEW 2: CUSTOMER ORDER TRACKER
+    function renderRecentTrackPills() {
+      const wrap = document.getElementById('recent-track-pills');
+      if (!state.orders.length) { wrap.innerHTML = ''; return; }
+      wrap.innerHTML = `<span class="text-slate-400 font-semibold">Recent Orders:</span>` + state.orders.slice(0, 4).map(o => `
+        <button type="button" onclick="quickTrack('${o.orderId}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-mono font-bold cursor-pointer transition">
+          ${o.orderId} (${o.customerName.split(' ')[0]})
+        </button>`).join('');
+    }
+
+    function quickTrack(orderId) {
+      document.getElementById('track-query-input').value = orderId;
+      lookupOrder(orderId);
+    }
+
+    async function lookupOrder(query) {
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) return;
+      let found = state.orders.find(o => o.orderId.toLowerCase() === q || o.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '___'));
+
+      if (!found && state.settings.gasUrl) {
+        try {
+          const res = await fetch(`${state.settings.gasUrl}?orderId=${encodeURIComponent(query.trim())}`);
+          const data = await res.json();
+          if (data && data.order) found = data.order;
+        } catch (e) {}
+      }
+
+      const card = document.getElementById('track-result-card');
+      const notFound = document.getElementById('track-not-found');
+
+      if (!found) {
+        card.classList.add('hidden');
+        notFound.classList.remove('hidden');
+        return;
+      }
+
+      state.trackedOrderId = found.orderId;
+      notFound.classList.add('hidden');
+      card.classList.remove('hidden');
+
+      const isReady = found.status === 'Ready for Pickup';
+      document.getElementById('track-ready-banner').classList.toggle('hidden', !isReady);
+      if (isReady) {
+        document.getElementById('track-ready-address').textContent = state.settings.pickupAddress;
+        document.getElementById('track-ready-slot').textContent = `${found.pickupDate} • ${found.pickupTime}`;
+      }
+
+      document.getElementById('track-order-id').textContent = found.orderId;
+      document.getElementById('track-customer-name').textContent = found.customerName;
+      document.getElementById('track-pickup-meta').textContent = `Pickup: ${found.pickupDate} at ${found.pickupTime} • Alerts: ${(found.notifyChannels || []).join(', ')}`;
+      const pill = document.getElementById('track-status-pill');
+      pill.textContent = found.status;
+      pill.className = `inline-block px-3 py-1 rounded-full text-xs font-extrabold ${getStatusBadgeClass(found.status)}`;
+      document.getElementById('track-total-meta').textContent = `${found.totalQty.toLocaleString()} loaves • ${formatNaira(found.totalAmount)}`;
+      document.getElementById('track-items-summary').textContent = found.itemsSummary;
+
+      const steps = [
+        { label: 'Order & Receipt', key: 'Pending Payment' },
+        { label: 'Payment Verified', key: 'Payment Verified' },
+        { label: 'Baking & Packing', key: 'Baking / Packing' },
+        { label: 'Ready for Pickup', key: 'Ready for Pickup' },
+      ];
+      const idxMap = { 'Pending Payment': 0, 'Payment Verified': 1, 'Baking / Packing': 2, 'Ready for Pickup': 3, 'Picked Up': 4, 'Cancelled': -1 };
+      const curIdx = idxMap[found.status] ?? 0;
+
+      document.getElementById('track-stepper').innerHTML = steps.map((s, idx) => {
+        const done = curIdx >= idx;
+        const active = curIdx === idx;
+        const bg = done
+          ? (idx === 3 ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-950 text-amber-400 border-slate-950')
+          : 'bg-slate-50 text-slate-400 border-slate-200';
+        return `
+          <div class="p-3 rounded-xl border ${bg} flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ${done ? 'bg-white/20' : 'bg-slate-200 text-slate-500'}">${done ? '✓' : idx + 1}</span>
+            <span class="text-xs font-bold leading-tight">${s.label}${active ? ' (Now)' : ''}</span>
+          </div>`;
+      }).join('');
+
+      const waNum = normalizeNgPhone(state.settings.dispatchPhone);
+      const waText = encodeURIComponent(`Hello Finger Chops Dispatch, I am checking on my order ${found.orderId} (${found.customerName}).`);
+      document.getElementById('track-whatsapp-desk-btn').href = `https://wa.me/${waNum}?text=${waText}`;
+    }
+
+    function fireBrowserNotification(title, body) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, { body });
+      }
+      showToast(body, 'success');
+    }
+
+    // 9. VIEW 3: STAFF DISPATCH & NOTIFY DASHBOARD
+    function updateStaffBadge() {
+      const readyUnnotified = state.orders.filter(o => o.status === 'Ready for Pickup' && (!o.notifiedStatus || o.notifiedStatus === 'No')).length;
+      const badge = document.getElementById('staff-ready-badge');
+      badge.textContent = readyUnnotified;
+      badge.classList.toggle('hidden', readyUnnotified === 0);
+    }
+
+    function renderStaffDashboard() {
+      const total = state.orders.length;
+      const pending = state.orders.filter(o => o.status === 'Pending Payment').length;
+      const baking = state.orders.filter(o => o.status === 'Baking / Packing').length;
+      const readyList = state.orders.filter(o => o.status === 'Ready for Pickup');
+      const readyNotified = readyList.filter(o => o.notifiedStatus && o.notifiedStatus !== 'No').length;
+      const readyAwaiting = readyList.length - readyNotified;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-pending').textContent = pending;
+      document.getElementById('kpi-baking').textContent = baking;
+      document.getElementById('kpi-ready').textContent = readyList.length;
+      document.getElementById('kpi-ready-sub').textContent = `${readyAwaiting} awaiting alert • ${readyNotified} notified`;
+
+      const q = document.getElementById('staff-search').value.trim().toLowerCase();
+      const filtered = state.orders.filter(o => {
+        const matchStatus = state.staffFilter === 'All' || o.status === state.staffFilter;
+        const matchQuery = !q || o.orderId.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || o.phone.includes(q);
+        return matchStatus && matchQuery;
+      });
+
+      const listEl = document.getElementById('staff-orders-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm border border-slate-200">No orders match this filter.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(o => {
+        const isNotified = o.notifiedStatus && o.notifiedStatus !== 'No';
+        const statusOpts = ORDER_STATUSES.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('');
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border ${o.status === 'Ready for Pickup' ? 'border-emerald-300 ring-1 ring-emerald-200' : 'border-amber-900/10'} p-4 sm:p-5 space-y-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-lg bg-slate-900 text-amber-400">${o.orderId}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${getStatusBadgeClass(o.status)}">${o.status}</span>
+                  ${isNotified ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white">✓ ${o.notifiedStatus}${o.notifiedAt ? ' at ' + o.notifiedAt : ''}</span>` : ''}
+                </div>
+                <h3 class="text-base font-extrabold text-slate-900 mt-1.5">${o.customerName}</h3>
+                <p class="text-xs text-slate-600">${o.phone}${o.email ? ' • ' + o.email : ''}</p>
+              </div>
+              <div class="sm:text-right">
+                <p class="text-lg font-extrabold text-terracotta">${formatNaira(o.totalAmount)}</p>
+                <p class="text-xs font-semibold text-slate-600">${o.totalQty.toLocaleString()} loaves • Pickup: ${o.pickupDate} (${o.pickupTime})</p>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p class="font-semibold text-slate-900">${o.itemsSummary}</p>
+                ${o.notes ? `<p class="text-slate-500 mt-0.5">Note: ${o.notes}</p>` : ''}
+                <p class="text-amber-800 font-semibold mt-1">Preferred Alerts: ${(o.notifyChannels || ['WhatsApp']).join(', ')}</p>
+              </div>
+              <button type="button" onclick="openReceiptModal('${o.orderId}')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold text-xs shrink-0 cursor-pointer">
+                View Receipt
+              </button>
+            </div>
+
+            <!-- Controls Row -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-bold text-slate-500">Status:</label>
+                <select onchange="updateOrderStatus('${o.orderId}', this.value)"
+                  class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer">
+                  ${statusOpts}
+                </select>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="markReadyAndNotify('${o.orderId}')"
+                  class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-sm transition cursor-pointer">
+                  ${o.status === 'Ready for Pickup' ? 'Send Pickup Alert' : 'Mark Ready & Notify Customer'}
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function updateOrderStatus(orderId, newStatus) {
+      const order = state.orders.find(o => o.orderId === orderId);
+      if (!order) return;
+      order.status = newStatus;
+      saveOrders();
+      renderStaffDashboard();
+      showToast(`${orderId} updated to ${newStatus}`);
+
+      if (newStatus === 'Ready for Pickup' && state.trackedOrderId === orderId && state.browserAlertsEnabled) {
+        fireBrowserNotification('Order Ready for Pickup!', `Your Finger Chops order ${orderId} is ready at ${state.settings.pickupAddress}.`);
+      }
+
+      if (state.settings.gasUrl) {
+        try {
+          await fetch(state.settings.gasUrl, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'updateStatus', orderId, status: newStatus }),
+          });
+        } catch (e) {}
+      }
+    }
+
+    function markReadyAndNotify(orderId) {
+      const order = state.orders.find(o => o.orderId === orderId);
+      if (!order) return;
+      if (order.status !== 'Ready for Pickup') {
+        updateOrderStatus(orderId, 'Ready for Pickup');
+      }
+      openNotifyModal(orderId);
+    }
+
+    function openNotifyModal(orderId) {
+      const order = state.orders.find(o => o.orderId === orderId);
+      if (!order) return;
+      state.activeNotifyOrderId = orderId;
+
+      const defaultMsg = `Hello ${order.customerName},\nYour Finger Chops Ventures wholesale order (${order.orderId} — ${order.totalQty} loaves) is READY FOR PICKUP!\n\nPickup Slot: ${order.pickupDate} at ${order.pickupTime}\nLocation: ${state.settings.pickupAddress}\n\nPlease present your Order ID at the dispatch gate. Thank you!`;
+
+      document.getElementById('notify-modal-subtitle').textContent = `${order.orderId} • ${order.customerName}`;
+      document.getElementById('notify-modal-pref').textContent = (order.notifyChannels || ['WhatsApp']).join(', ');
+      document.getElementById('notify-modal-phone').textContent = order.phone;
+      document.getElementById('notify-message-box').value = defaultMsg;
+      document.getElementById('send-call-btn').href = `tel:+${normalizeNgPhone(order.phone)}`;
+
+      document.getElementById('notify-modal').classList.remove('hidden');
+    }
+
+    async function logNotificationSent(order, channel, message) {
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      order.notifiedStatus = `Notified via ${channel}`;
+      order.notifiedAt = timeStr;
+      saveOrders();
+      renderStaffDashboard();
+
+      if (state.settings.gasUrl) {
+        try {
+          await fetch(state.settings.gasUrl, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'sendNotification',
+              orderId: order.orderId,
+              channel,
+              phone: order.phone,
+              email: order.email,
+              message,
+            }),
+          });
+        } catch (e) {}
+      }
+    }
+
+    function openReceiptModal(orderId) {
+      const order = state.orders.find(o => o.orderId === orderId);
+      if (!order) return;
+      document.getElementById('receipt-modal-title').textContent = `Receipt — ${order.orderId} (${order.customerName})`;
+      const body = document.getElementById('receipt-modal-body');
+
+      if (order.receiptDataUrl && order.receiptMimeType && order.receiptMimeType.startsWith('image/')) {
+        body.innerHTML = `<img src="${order.receiptDataUrl}" alt="Payment Receipt" class="max-h-[60vh] mx-auto rounded-xl border border-slate-200 shadow-sm" /><p class="text-xs text-slate-500 mt-3">${order.receiptFileName}</p>`;
+      } else if (order.receiptUrl && order.receiptUrl.startsWith('http')) {
+        body.innerHTML = `<p class="text-sm font-semibold text-slate-700 mb-3">Stored in Google Drive</p><a href="${order.receiptUrl}" target="_blank" rel="noopener noreferrer" class="inline-block px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm">Open Receipt in Google Drive</a>`;
+      } else {
+        body.innerHTML = `<div class="py-6"><p class="text-sm font-bold text-slate-800">${order.receiptFileName || 'Demo Receipt Attached'}</p><p class="text-xs text-slate-500 mt-1">Ref: ${order.paymentRef || 'N/A'}</p></div>`;
+      }
+      document.getElementById('receipt-modal').classList.remove('hidden');
+    }
+
+    async function syncFromGoogleSheet() {
+      if (!state.settings.gasUrl) {
+        showToast('Connect your Google Apps Script URL in Sheet & Alert Setup first.', 'error');
+        return;
+      }
+      const btn = document.getElementById('sync-sheet-btn');
+      btn.textContent = 'Syncing...';
+      try {
+        const res = await fetch(state.settings.gasUrl);
+        const data = await res.json();
+        if (data && Array.isArray(data.orders)) {
+          state.orders = data.orders;
+          saveOrders();
+          renderStaffDashboard();
+          showToast(`Synced ${data.orders.length} orders from Google Sheets!`);
+        }
+      } catch (e) {
+        showToast('Could not sync. Check your Web App URL & permissions.', 'error');
+      } finally {
+        btn.textContent = 'Sync Sheet';
+      }
+    }
+
+    // 10. SETTINGS & INITIALIZATION
+    function applySettingsUI() {
+      document.getElementById('display-bank-name').textContent = state.settings.bankName;
+      document.getElementById('display-account-number').textContent = state.settings.accountNumber;
+      document.getElementById('display-account-name').textContent = state.settings.accountName;
+
+      const badge = document.getElementById('connection-badge');
+      if (state.settings.gasUrl) {
+        badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span>Live Google Sheets';
+      } else {
+        badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span>Demo Mode';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadOrders();
+      applySettingsUI();
+      document.getElementById('pickup-date').min = getTodayISO();
+      document.getElementById('pickup-date').value = getTodayISO();
+      document.getElementById('gas-code-block').textContent = GAS_CODE_SNIPPET;
+
+      renderProducts();
+      updateSummary();
+      syncNotifyPillStyles();
+
+      // Navigation tabs
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      // Product search & clear cart
+      document.getElementById('product-search').addEventListener('input', e => renderProducts(e.target.value));
+      document.getElementById('clear-cart-btn').addEventListener('click', () => {
+        state.cart = {};
+        renderProducts(document.getElementById('product-search').value);
+        updateSummary();
+      });
+
+      // Notify pills
+      document.querySelectorAll('input[name="notifyChannel"]').forEach(cb => {
+        cb.addEventListener('change', syncNotifyPillStyles);
+      });
+
+      // Custom pickup time
+      document.getElementById('pickup-time-slot').addEventListener('change', e => {
+        document.getElementById('custom-time-wrapper').classList.toggle('hidden', e.target.value !== 'custom');
+      });
+
+      // Copy bank account
+      document.getElementById('copy-account-btn').addEventListener('click', () => {
+        copyText(state.settings.accountNumber);
+        document.getElementById('copy-account-label').textContent = 'Copied!';
+        showToast('Account number copied!');
+        setTimeout(() => { document.getElementById('copy-account-label').textContent = 'Copy Account No.'; }, 2000);
+      });
+
+      // Receipt upload
+      const dropzone = document.getElementById('receipt-dropzone');
+      const rInput = document.getElementById('receipt-input');
+      dropzone.addEventListener('click', () => rInput.click());
+      document.getElementById('replace-receipt-btn').addEventListener('click', () => rInput.click());
+      document.getElementById('remove-receipt-btn').addEventListener('click', clearReceipt);
+      rInput.addEventListener('change', e => { if (e.target.files[0]) handleReceiptFile(e.target.files[0]); });
+      dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('border-amber-500'); });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-amber-500'));
+      dropzone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropzone.classList.remove('border-amber-500');
+        if (e.dataTransfer.files[0]) handleReceiptFile(e.dataTransfer.files[0]);
+      });
+
+      // Form submit & confirmation actions
+      document.getElementById('order-form').addEventListener('submit', handleOrderSubmit);
+      document.getElementById('mobile-checkout-btn').addEventListener('click', () => document.getElementById('order-form').requestSubmit());
+      document.getElementById('print-slip-btn').addEventListener('click', () => window.print());
+      document.getElementById('new-order-btn').addEventListener('click', () => {
+        state.cart = {};
+        clearReceipt();
+        document.getElementById('order-form').reset();
+        document.getElementById('pickup-date').value = getTodayISO();
+        document.querySelector('input[name="notifyChannel"][value="WhatsApp"]').checked = true;
+        syncNotifyPillStyles();
+        renderProducts('');
+        updateSummary();
+        document.getElementById('confirmation-view').classList.add('hidden');
+        document.getElementById('order-form').classList.remove('hidden');
+        document.getElementById('mobile-sticky-bar').classList.remove('hidden');
+      });
+
+      // Track Order form & Browser Alert toggle
+      document.getElementById('track-form').addEventListener('submit', e => {
+        e.preventDefault();
+        lookupOrder(document.getElementById('track-query-input').value);
+      });
+      document.getElementById('enable-browser-alert-btn').addEventListener('click', async () => {
+        if (!('Notification' in window)) { showToast('Browser notifications not supported here.', 'error'); return; }
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          state.browserAlertsEnabled = true;
+          document.getElementById('browser-alert-label').textContent = 'Browser Ready Alert Active ✓';
+          fireBrowserNotification('Finger Chops Alerts Enabled', 'We will alert you right here when your order is ready for pickup.');
+        } else {
+          showToast('Notification permission denied.', 'error');
+        }
+      });
+
+      // Staff Dashboard filters & search
+      document.querySelectorAll('.staff-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.staffFilter = btn.dataset.status;
+          document.querySelectorAll('.staff-filter-btn').forEach(b => {
+            b.className = b.dataset.status === state.staffFilter
+              ? 'staff-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-950 text-amber-400 cursor-pointer'
+              : 'staff-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+          });
+          renderStaffDashboard();
+        });
+      });
+      document.getElementById('staff-search').addEventListener('input', renderStaffDashboard);
+      document.getElementById('sync-sheet-btn').addEventListener('click', syncFromGoogleSheet);
+
+      // Notify Modal Actions
+      document.getElementById('close-notify-modal').addEventListener('click', () => document.getElementById('notify-modal').classList.add('hidden'));
+      document.getElementById('send-whatsapp-btn').addEventListener('click', () => {
+        const order = state.orders.find(o => o.orderId === state.activeNotifyOrderId);
+        if (!order) return;
+        const msg = document.getElementById('notify-message-box').value;
+        window.open(`https://wa.me/${normalizeNgPhone(order.phone)}?text=${encodeURIComponent(msg)}`, '_blank');
+        logNotificationSent(order, 'WhatsApp', msg);
+        showToast(`WhatsApp alert opened for ${order.customerName}`);
+      });
+      document.getElementById('send-sms-btn').addEventListener('click', () => {
+        const order = state.orders.find(o => o.orderId === state.activeNotifyOrderId);
+        if (!order) return;
+        const msg = document.getElementById('notify-message-box').value;
+        if (!state.settings.gasUrl) {
+          window.location.href = `sms:+${normalizeNgPhone(order.phone)}?body=${encodeURIComponent(msg)}`;
+        }
+        logNotificationSent(order, 'SMS', msg);
+        showToast(state.settings.gasUrl ? 'SMS triggered via Apps Script / Termii!' : 'Opening SMS app with pickup message.');
+      });
+      document.getElementById('send-email-btn').addEventListener('click', () => {
+        const order = state.orders.find(o => o.orderId === state.activeNotifyOrderId);
+        if (!order) return;
+        if (!order.email) { showToast('No email address on file for this customer.', 'error'); return; }
+        const msg = document.getElementById('notify-message-box').value;
+        if (!state.settings.gasUrl) {
+          window.location.href = `mailto:${order.email}?subject=${encodeURIComponent('Order ' + order.orderId + ' Ready for Pickup - Finger Chops')}&body=${encodeURIComponent(msg)}`;
+        }
+        logNotificationSent(order, 'Email', msg);
+        showToast(state.settings.gasUrl ? 'Automated Email sent via Google Apps Script!' : 'Opening Email client...');
+      });
+      document.getElementById('send-call-btn').addEventListener('click', () => {
+        const order = state.orders.find(o => o.orderId === state.activeNotifyOrderId);
+        if (order) logNotificationSent(order, 'Phone Call', '');
+      });
+      document.getElementById('copy-notify-msg-btn').addEventListener('click', () => {
+        copyText(document.getElementById('notify-message-box').value);
+        showToast('Pickup message copied to clipboard!');
+      });
+      document.getElementById('test-browser-alert-btn').addEventListener('click', () => {
+        fireBrowserNotification('Finger Chops Pickup Alert', document.getElementById('notify-message-box').value.slice(0, 120));
+      });
+
+      // Receipt Modal Close
+      document.getElementById('close-receipt-modal').addEventListener('click', () => document.getElementById('receipt-modal').classList.add('hidden'));
+
+      // Setup Modal
+      const setupModal = document.getElementById('setup-modal');
+      document.getElementById('open-setup-btn').addEventListener('click', () => {
+        document.getElementById('gas-url-input').value = state.settings.gasUrl;
+        document.getElementById('setup-bank-name').value = state.settings.bankName;
+        document.getElementById('setup-account-number').value = state.settings.accountNumber;
+        document.getElementById('setup-account-name').value = state.settings.accountName;
+        document.getElementById('setup-dispatch-phone').value = state.settings.dispatchPhone;
+        document.getElementById('setup-pickup-address').value = state.settings.pickupAddress;
+        setupModal.classList.remove('hidden');
+      });
+      const closeSetup = () => setupModal.classList.add('hidden');
+      document.getElementById('close-setup-btn').addEventListener('click', closeSetup);
+      document.getElementById('cancel-setup-btn').addEventListener('click', closeSetup);
+      document.getElementById('copy-gas-code-btn').addEventListener('click', () => {
+        copyText(GAS_CODE_SNIPPET);
+        showToast('Complete Code.gs copied!');
+      });
+      document.getElementById('save-setup-btn').addEventListener('click', () => {
+        state.settings.gasUrl = document.getElementById('gas-url-input').value.trim();
+        state.settings.bankName = document.getElementById('setup-bank-name').value.trim() || 'Zenith Bank Plc';
+        state.settings.accountNumber = document.getElementById('setup-account-number').value.trim() || '1012345678';
+        state.settings.accountName = document.getElementById('setup-account-name').value.trim() || 'Finger Chops Ventures';
+        state.settings.dispatchPhone = document.getElementById('setup-dispatch-phone').value.trim() || '0803 123 4567';
+        state.settings.pickupAddress = document.getElementById('setup-pickup-address').value.trim() || 'Finger Chops Ventures Bakery';
+
+        localStorage.setItem('fc_gas_url', state.settings.gasUrl);
+        localStorage.setItem('fc_bank_name', state.settings.bankName);
+        localStorage.setItem('fc_account_number', state.settings.accountNumber);
+        localStorage.setItem('fc_account_name', state.settings.accountName);
+        localStorage.setItem('fc_dispatch_phone', state.settings.dispatchPhone);
+        localStorage.setItem('fc_pickup_address', state.settings.pickupAddress);
+
+        applySettingsUI();
+        closeSetup();
+        showToast(state.settings.gasUrl ? 'Connected to Google Sheets!' : 'Settings saved (Demo Mode).');
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "fingerchops-online-order",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "homepage": "https://yaotelcom.github.io/fingerchops-online-order",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d dist"
+  },
+  "dependencies": {
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.14",
+    "@vitejs/plugin-react": "^4.3.4",
+    "gh-pages": "^6.3.0",
+    "tailwindcss": "^4.0.14",
+    "vite": "^6.2.0"
+  }
+}
