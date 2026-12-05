@@ -142,17 +142,20 @@
       return lines.join('\n');
     }
 
-    function buildCustomerInviteMessage(customer, settings) {
+    function buildCustomerInviteMessage(customer, settings, oneTimePin) {
       const link = `${getPortalBaseUrl()}?customer=${encodeURIComponent(customer.customerCode)}`;
+      const pinLine = oneTimePin
+        ? `• Access PIN / Password: ${oneTimePin}`
+        : `• Access PIN / Password: Use your registered PIN (contact Admin for a reset if forgotten)`;
       return [
         `Hello ${customer.customerName},`,
         '',
         `Your ${settings.businessName || 'Finger Chops Ventures'} Wholesale Ordering Portal access is active!`,
         `• Order Portal Link: ${link}`,
         `• Customer Code: ${customer.customerCode}`,
-        `• Access PIN: ${customer.accessPin}`,
+        pinLine,
         '',
-        `Open the link, sign in with your PIN, place your order, attach your payment receipt, and schedule your pickup time.`,
+        `Open the link, sign in with your PIN/password, place your order, attach your payment receipt, and schedule your pickup time.`,
       ].join('\n');
     }
 
@@ -332,6 +335,13 @@
       notifyAutoEmail: true,
       notifyAutoSms: false,
 
+      // Multi-Factor Auth & Enforced First-Login Password Change state
+      authChallenge: null, // { portal: 'customer'|'staff', nextStep: 'mfa_verify'|'mfa_enroll'|'force_password_change', mfaChannel, maskedTarget, displayName, totpSecret, otpauthUri, notice, minLength, challengeToken }
+      authStepLoading: false,
+      authStepError: '',
+      authStepNotice: '',
+      copiedTotpKey: false,
+
       // Admin Panel state
       adminSubTab: 'customers', // 'customers' | 'staff' | 'products' | 'audit' | 'settings'
       adminLoading: false,
@@ -340,6 +350,7 @@
       auditLogs: [],
       copiedLinkCode: '',
       settingsSavedMsg: false,
+      oneTimeBanner: null, // { type: 'customer'|'staff', name, identifier, pin, phone }
     };
 
     function syncOrderFormFromCustomer(cust) {
@@ -557,7 +568,149 @@
       `;
     }
 
+    function formatTotpSecret(secret) {
+      return String(secret || '').replace(/(.{4})/g, '$1 ').trim();
+    }
+
+    function renderAuthChallengeCard(portalType) {
+      const ch = state.authChallenge;
+      const s = state.settings || {};
+      const isStaff = portalType === 'staff';
+      const titlePrefix = isStaff ? 'Staff Security Verification' : 'Customer Security Verification';
+
+      if (ch.nextStep === 'mfa_enroll') {
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(ch.otpauthUri || '')}`;
+        return `
+          <div class="mx-auto max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="bg-slate-900 px-6 py-5 text-white">
+              <div class="flex items-center gap-3">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1">
+                  <img src="${FCV_LOGO_SRC}" alt="Finger Chops Logo" class="h-full w-full object-contain" />
+                </div>
+                <div>
+                  <span class="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-300">Step 2 of 2 • Multi-Factor Setup</span>
+                  <h2 class="mt-1 text-base font-bold">Set Up Authenticator App (${esc(ch.displayName)})</h2>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-4 p-6">
+              ${ch.notice ? `<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">${esc(ch.notice)}</div>` : ''}
+              <p class="text-xs text-slate-600">
+                Scan this QR code with <strong>Google Authenticator</strong>, <strong>Microsoft Authenticator</strong>, or <strong>Authy</strong>, then enter the 6-digit code shown on your phone to activate MFA.
+              </p>
+              <div class="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <img src="${qrUrl}" alt="MFA QR Code" class="h-44 w-44 rounded-lg border border-slate-200 bg-white p-2" />
+                <p class="mt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Or enter setup key manually</p>
+                <div class="mt-1.5 flex items-center gap-2">
+                  <code class="rounded-lg bg-white px-3 py-1.5 font-mono text-xs font-bold tracking-wider text-slate-900 ring-1 ring-slate-200">${esc(formatTotpSecret(ch.totpSecret))}</code>
+                  <button type="button" id="btn-copy-totp" class="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
+                    ${state.copiedTotpKey ? icon('check', 'h-3.5 w-3.5 text-emerald-400') : icon('copy', 'h-3.5 w-3.5')}
+                    ${state.copiedTotpKey ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+              </div>
+              <form id="form-mfa-verify" class="space-y-3">
+                <div>
+                  <label class="mb-1 block text-xs font-semibold text-slate-700">Enter 6-Digit Authenticator Code *</label>
+                  <input id="inp-mfa-code" type="text" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" placeholder="000000" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-center font-mono text-xl font-bold tracking-[0.4em] focus:border-amber-500 focus:outline-none" />
+                </div>
+                ${state.authStepError ? `<div class="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">${icon('alert', 'mt-0.5 h-4 w-4 shrink-0')}<span>${esc(state.authStepError)}</span></div>` : ''}
+                <button type="submit" ${state.authStepLoading ? 'disabled' : ''} class="w-full rounded-xl bg-amber-600 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-amber-700 disabled:opacity-60">
+                  ${state.authStepLoading ? 'Verifying & Activating MFA...' : 'Verify Code & Activate MFA'}
+                </button>
+                <button type="button" id="btn-cancel-challenge" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel &amp; Back to Login</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      if (ch.nextStep === 'mfa_verify') {
+        const isOtp = ch.mfaChannel === 'Email OTP' || ch.mfaChannel === 'SMS OTP';
+        return `
+          <div class="mx-auto max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="bg-slate-900 px-6 py-5 text-white">
+              <div class="flex items-center gap-3">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1">
+                  <img src="${FCV_LOGO_SRC}" alt="Finger Chops Logo" class="h-full w-full object-contain" />
+                </div>
+                <div>
+                  <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-300">Multi-Factor Verification</span>
+                  <h2 class="mt-1 text-base font-bold">${titlePrefix}</h2>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-4 p-6">
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
+                <p>Account: <strong>${esc(ch.displayName)}</strong></p>
+                <p class="mt-1">Method: <strong>${esc(ch.mfaChannel)}</strong></p>
+                <p class="mt-1 text-slate-500">
+                  ${isOtp ? `We sent a 6-digit verification code to <strong>${esc(ch.maskedTarget)}</strong>.` : `Open your Authenticator App and enter the current 6-digit code for <strong>${esc(s.businessName || 'Finger Chops')}</strong>.`}
+                </p>
+              </div>
+              <form id="form-mfa-verify" class="space-y-3">
+                <div>
+                  <label class="mb-1 block text-xs font-semibold text-slate-700">6-Digit Verification Code *</label>
+                  <input id="inp-mfa-code" type="text" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" placeholder="000000" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-center font-mono text-xl font-bold tracking-[0.4em] focus:border-amber-500 focus:outline-none" />
+                </div>
+                ${state.authStepNotice ? `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">${esc(state.authStepNotice)}</div>` : ''}
+                ${state.authStepError ? `<div class="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">${icon('alert', 'mt-0.5 h-4 w-4 shrink-0')}<span>${esc(state.authStepError)}</span></div>` : ''}
+                <button type="submit" ${state.authStepLoading ? 'disabled' : ''} class="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60">
+                  ${state.authStepLoading ? 'Verifying Code...' : 'Verify & Continue'}
+                </button>
+                ${isOtp ? `<button type="button" id="btn-resend-otp" ${state.authStepLoading ? 'disabled' : ''} class="w-full rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100">Resend 6-Digit Code</button>` : ''}
+                <button type="button" id="btn-cancel-challenge" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel &amp; Sign In Again</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      if (ch.nextStep === 'force_password_change') {
+        const minLen = ch.minLength || 6;
+        return `
+          <div class="mx-auto max-w-md overflow-hidden rounded-2xl border border-amber-300 bg-white shadow-sm">
+            <div class="bg-slate-900 px-6 py-5 text-white">
+              <div class="flex items-center gap-3">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1">
+                  <img src="${FCV_LOGO_SRC}" alt="Finger Chops Logo" class="h-full w-full object-contain" />
+                </div>
+                <div>
+                  <span class="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-300">Required First-Login Action</span>
+                  <h2 class="mt-1 text-base font-bold">Create Your Private Password / PIN</h2>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-4 p-6">
+              <div class="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950">
+                Welcome <strong>${esc(ch.displayName)}</strong>. For account security, you must replace your temporary PIN before entering the portal. Your new password/PIN will be encrypted with salted SHA-256.
+              </div>
+              <form id="form-force-password" class="space-y-3.5">
+                <div>
+                  <label class="mb-1 block text-xs font-semibold text-slate-700">New Private Password / PIN (min ${minLen} characters) *</label>
+                  <input id="inp-new-pwd" type="password" minlength="${minLen}" required autocomplete="new-password" placeholder="Enter new password or 6+ digit PIN" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="mb-1 block text-xs font-semibold text-slate-700">Confirm New Password / PIN *</label>
+                  <input id="inp-confirm-pwd" type="password" minlength="${minLen}" required autocomplete="new-password" placeholder="Re-enter new password or PIN" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none" />
+                </div>
+                ${state.authStepError ? `<div class="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">${icon('alert', 'mt-0.5 h-4 w-4 shrink-0')}<span>${esc(state.authStepError)}</span></div>` : ''}
+                <button type="submit" ${state.authStepLoading ? 'disabled' : ''} class="w-full rounded-xl bg-amber-600 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-amber-700 disabled:opacity-60">
+                  ${state.authStepLoading ? 'Encrypting & Updating Password...' : 'Save New Password & Enter Portal'}
+                </button>
+                <button type="button" id="btn-cancel-challenge" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+      return '';
+    }
+
     function renderCustomerGate() {
+      if (state.authChallenge && state.authChallenge.portal === 'customer') {
+        return renderAuthChallengeCard('customer');
+      }
       const s = state.settings || {};
       const allowGuest = s.customerAccessMode === 'open_and_registered';
 
@@ -1013,6 +1166,9 @@
     }
 
     function renderStaffLogin(title) {
+      if (state.authChallenge && state.authChallenge.portal === 'staff') {
+        return renderAuthChallengeCard('staff');
+      }
       return `
         <div class="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div class="text-center">
@@ -1236,6 +1392,25 @@
             </div>
 
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-8">
+              ${state.oneTimeBanner && state.oneTimeBanner.type === 'customer' ? `
+                <div class="mb-4 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <p class="font-bold text-emerald-900">PIN Encrypted &amp; Saved — Copy or Share Now (Shown Once)</p>
+                      <p class="mt-1 text-emerald-800">
+                        Customer: <strong>${esc(state.oneTimeBanner.name)}</strong> (${esc(state.oneTimeBanner.identifier)}) •
+                        New PIN: <code class="rounded bg-white px-2 py-0.5 font-mono text-sm font-bold text-slate-900 ring-1 ring-emerald-200">${esc(state.oneTimeBanner.pin)}</code>
+                      </p>
+                      <div class="mt-2.5 flex flex-wrap gap-2">
+                        <a href="${buildWhatsAppLink(state.oneTimeBanner.phone, buildCustomerInviteMessage({ customerCode: state.oneTimeBanner.identifier, customerName: state.oneTimeBanner.name }, s, state.oneTimeBanner.pin))}" target="_blank" rel="noreferrer" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700">
+                          ${icon('message', 'h-3.5 w-3.5')} Send PIN via WhatsApp
+                        </a>
+                        <button type="button" id="btn-dismiss-banner" class="rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 font-semibold text-emerald-900 hover:bg-emerald-100">Dismiss</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
               <h3 class="text-base font-bold text-slate-900">Wholesale Customer Directory (${state.customers.length})</h3>
               ${state.customers.length === 0 ? '<p class="mt-4 text-xs text-slate-500">No registered customers yet.</p>' : `
                 <div class="mt-4 space-y-3">
@@ -1250,12 +1425,23 @@
                               <h4 class="text-sm font-bold text-slate-900">${esc(c.customerName)}</h4>
                               <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold ${c.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : c.status === 'Pending Approval' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'}">${esc(c.status)}</span>
                             </div>
-                            <p class="mt-1 text-xs text-slate-600">Phone: <strong>${esc(c.phone)}</strong> • PIN: <code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono font-bold text-slate-900">${esc(c.accessPin)}</code></p>
+                            <p class="mt-1 text-xs text-slate-600">
+                              Phone: <strong>${esc(c.phone)}</strong>${c.email ? ` • ${esc(c.email)}` : ''}
+                            </p>
+                            <div class="mt-1.5 flex flex-wrap gap-1.5">
+                              <span class="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold ${c.pinEncrypted ? 'text-emerald-700' : 'text-amber-700'}">${icon('lock', 'h-3 w-3')} ${c.pinEncrypted ? 'SHA-256' : 'Plaintext'}</span>
+                              <span class="inline-flex items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800">${icon('shield', 'h-3 w-3')} MFA: ${esc(c.mfaMethod || 'Auto')}${c.totpEnrolled ? ' (App Linked)' : ''}</span>
+                              ${c.mustChangePassword ? '<span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">Must Change PIN on 1st Login</span>' : ''}
+                            </div>
                           </div>
                           <div class="flex flex-wrap gap-1.5">
                             ${c.status !== 'Approved'
                               ? `<button type="button" data-cust-status="${esc(c.customerCode)}" data-next-status="Approved" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">Approve</button>`
                               : `<button type="button" data-cust-status="${esc(c.customerCode)}" data-next-status="Suspended" class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100">Suspend</button>`}
+                            <button type="button" data-reset-cust-pin="${esc(c.customerCode)}" class="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100">
+                              ${icon('lock', 'h-3.5 w-3.5')} Reset PIN
+                            </button>
+                            ${c.totpEnrolled ? `<button type="button" data-reset-cust-mfa="${esc(c.customerCode)}" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Reset MFA</button>` : ''}
                             <button type="button" data-copy-link="${esc(c.customerCode)}" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
                               ${icon('link', 'h-3.5 w-3.5')} ${state.copiedLinkCode === c.customerCode ? 'Copied' : 'Copy Link'}
                             </button>
@@ -1277,16 +1463,32 @@
           <div class="grid gap-5 lg:grid-cols-12">
             <form id="form-add-staff" class="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-4">
               <h3 class="text-sm font-bold text-slate-900">+ Add Staff Account</h3>
+              <p class="text-[11px] text-slate-500">New staff are automatically required to set a private password &amp; complete MFA on first login.</p>
               <div><label class="mb-1 block text-xs font-semibold text-slate-700">Full Name *</label><input id="ns-name" type="text" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></div>
               <div class="grid grid-cols-2 gap-2">
                 <div><label class="mb-1 block text-xs font-semibold text-slate-700">Username *</label><input id="ns-user" type="text" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></div>
-                <div><label class="mb-1 block text-xs font-semibold text-slate-700">PIN *</label><input id="ns-pin" type="text" required value="${generatePin()}" class="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm" /></div>
+                <div><label class="mb-1 block text-xs font-semibold text-slate-700">Temp PIN *</label><input id="ns-pin" type="text" required value="${generatePin()}" class="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm" /></div>
               </div>
-              <div>
-                <label class="mb-1 block text-xs font-semibold text-slate-700">Role *</label>
-                <select id="ns-role" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
-                  ${STAFF_ROLES.map(r => `<option value="${r.id}">${r.label} (${r.id})</option>`).join('')}
-                </select>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="mb-1 block text-xs font-semibold text-slate-700">Email (for Email OTP)</label><input id="ns-email" type="email" placeholder="staff@company.com" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></div>
+                <div><label class="mb-1 block text-xs font-semibold text-slate-700">Phone (for SMS OTP)</label><input id="ns-phone" type="tel" placeholder="0803..." class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="mb-1 block text-xs font-semibold text-slate-700">Role *</label>
+                  <select id="ns-role" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+                    ${STAFF_ROLES.map(r => `<option value="${r.id}">${r.label} (${r.id})</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="mb-1 block text-xs font-semibold text-slate-700">MFA Method *</label>
+                  <select id="ns-mfa" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+                    <option value="Auto">Auto (Email / App)</option>
+                    <option value="Authenticator App">Authenticator App</option>
+                    <option value="Email OTP">Email OTP</option>
+                    <option value="SMS OTP">SMS OTP (Termii)</option>
+                  </select>
+                </div>
               </div>
               <div class="space-y-1 rounded-xl bg-slate-50 p-3 text-[11px] text-slate-600">
                 ${STAFF_ROLES.map(r => `<p><strong>${r.id}:</strong> ${r.permissions}</p>`).join('')}
@@ -1295,6 +1497,18 @@
             </form>
 
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-8">
+              ${state.oneTimeBanner && state.oneTimeBanner.type === 'staff' ? `
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs">
+                  <div>
+                    <p class="font-bold text-emerald-900">Staff PIN Encrypted &amp; Saved (Shown Once)</p>
+                    <p class="mt-1 text-emerald-800">
+                      Staff: <strong>${esc(state.oneTimeBanner.name)}</strong> (Username: <code class="font-mono font-bold">${esc(state.oneTimeBanner.identifier)}</code>) •
+                      PIN / Password: <code class="rounded bg-white px-2 py-0.5 font-mono text-sm font-bold text-slate-900 ring-1 ring-emerald-200">${esc(state.oneTimeBanner.pin)}</code>
+                    </p>
+                  </div>
+                  <button type="button" id="btn-dismiss-banner" class="rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 font-semibold text-emerald-900 hover:bg-emerald-100">Dismiss</button>
+                </div>
+              ` : ''}
               <h3 class="text-base font-bold text-slate-900">Staff Directory (${state.staffList.length})</h3>
               <div class="mt-4 overflow-x-auto">
                 <table class="w-full text-left text-xs">
@@ -1305,11 +1519,21 @@
                     ${state.staffList.map(m => `
                       <tr>
                         <td class="px-3 py-3"><p class="font-bold text-slate-900">${esc(m.fullName)}</p><p class="font-mono text-[10px] text-slate-400">${esc(m.staffId)}</p></td>
-                        <td class="px-3 py-3 font-mono text-slate-700">${esc(m.username)} / <strong>${esc(m.pin)}</strong></td>
+                        <td class="px-3 py-3 text-slate-700">
+                          <div class="font-mono font-semibold">${esc(m.username)}</div>
+                          ${m.email ? `<div class="text-[10px] text-slate-500">${esc(m.email)}</div>` : ''}
+                          <div class="mt-1 flex flex-wrap gap-1">
+                            <span class="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold ${m.pinEncrypted ? 'text-emerald-700' : 'text-amber-700'}">${icon('lock', 'h-2.5 w-2.5')} ${m.pinEncrypted ? 'SHA-256' : 'Plain'}</span>
+                            <span class="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800">MFA: ${esc(m.mfaMethod || 'Auto')}${m.totpEnrolled ? ' ✓' : ''}</span>
+                            ${m.mustChangePassword ? '<span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">1st Login Pwd</span>' : ''}
+                          </div>
+                        </td>
                         <td class="px-3 py-3"><span class="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-800">${esc(m.role)}</span></td>
                         <td class="px-3 py-3"><span class="rounded-full px-2.5 py-0.5 font-bold ${m.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">${esc(m.status)}</span></td>
-                        <td class="px-3 py-3 text-right">
-                          ${m.staffId !== state.staffSession.user.staffId ? `<button type="button" data-toggle-staff="${esc(m.staffId)}" class="rounded-lg border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">${m.status === 'Active' ? 'Disable' : 'Re-Enable'}</button>` : ''}
+                        <td class="px-3 py-3 text-right whitespace-nowrap space-x-1">
+                          <button type="button" data-reset-staff-pin="${esc(m.staffId)}" class="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 font-semibold text-amber-900 hover:bg-amber-100">Reset PIN</button>
+                          ${m.totpEnrolled ? `<button type="button" data-reset-staff-mfa="${esc(m.staffId)}" class="rounded-lg border border-slate-200 bg-white px-2 py-1 font-semibold text-slate-700 hover:bg-slate-50">Reset MFA</button>` : ''}
+                          ${m.staffId !== state.staffSession.user.staffId ? `<button type="button" data-toggle-staff="${esc(m.staffId)}" class="rounded-lg border border-slate-200 px-2 py-1 font-semibold text-slate-700 hover:bg-slate-50">${m.status === 'Active' ? 'Disable' : 'Re-Enable'}</button>` : ''}
                         </td>
                       </tr>
                     `).join('')}
@@ -1388,6 +1612,17 @@
               <div><label class="mb-1 block text-xs font-semibold text-slate-700">Account Number</label><input id="set-acct-num" type="text" value="${esc(s.accountNumber)}" class="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm" /></div>
               <div><label class="mb-1 block text-xs font-semibold text-slate-700">Dispatch WhatsApp (234...)</label><input id="set-wa" type="text" value="${esc(s.dispatchWhatsApp)}" class="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm" /></div>
               <div><label class="mb-1 block text-xs font-semibold text-slate-700">Pickup Location</label><input id="set-loc" type="text" value="${esc(s.pickupLocation)}" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+              <p class="text-xs font-bold uppercase tracking-wide text-slate-700">Multi-Factor Authentication (MFA) Enforcement Policy</p>
+              <label class="flex items-center gap-2 text-xs font-medium text-slate-800">
+                <input id="set-staff-mfa" type="checkbox" ${String(s.staffMfaRequired || 'TRUE').toUpperCase() !== 'FALSE' ? 'checked' : ''} />
+                Require Multi-Factor Authentication (Authenticator App / Email OTP / SMS OTP) for all Staff &amp; Admin logins
+              </label>
+              <label class="flex items-center gap-2 text-xs font-medium text-slate-800">
+                <input id="set-cust-mfa" type="checkbox" ${String(s.customerMfaRequired || 'TRUE').toUpperCase() !== 'FALSE' ? 'checked' : ''} />
+                Require Multi-Factor Authentication for all Wholesale Customer Portal logins
+              </label>
             </div>
             <div class="flex items-center justify-between pt-2">
               ${state.settingsSavedMsg ? '<span class="text-xs font-bold text-emerald-700">Saved to live Google Sheet!</span>' : '<span></span>'}
@@ -1521,13 +1756,161 @@
           render();
           try {
             const res = await apiPost({ action: 'customer_login', identifier, accessPin });
-            writeSession(SESSION_KEYS.customer, res.customer);
-            state.customerSession = res.customer;
-            syncOrderFormFromCustomer(res.customer);
+            if (res.nextStep && res.nextStep !== 'authenticated') {
+              state.authChallenge = { portal: 'customer', ...res };
+              state.authStepError = '';
+              state.authStepNotice = '';
+            } else {
+              writeSession(SESSION_KEYS.customer, res.customer);
+              state.customerSession = res.customer;
+              syncOrderFormFromCustomer(res.customer);
+            }
           } catch (err) {
             state.gateError = err.message || 'Login failed.';
           } finally {
             state.gateLoading = false;
+            render();
+          }
+        });
+      }
+
+      // Shared MFA & Enforced First-Login Password Change Handlers
+      const btnCopyTotp = document.getElementById('btn-copy-totp');
+      if (btnCopyTotp && state.authChallenge?.totpSecret) {
+        btnCopyTotp.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(state.authChallenge.totpSecret);
+            state.copiedTotpKey = true;
+            render();
+            setTimeout(() => { state.copiedTotpKey = false; render(); }, 2000);
+          } catch {}
+        });
+      }
+
+      const btnCancelChallenge = document.getElementById('btn-cancel-challenge');
+      if (btnCancelChallenge) {
+        btnCancelChallenge.addEventListener('click', () => {
+          state.authChallenge = null;
+          state.authStepError = '';
+          state.authStepNotice = '';
+          render();
+        });
+      }
+
+      const btnResendOtp = document.getElementById('btn-resend-otp');
+      if (btnResendOtp && state.authChallenge) {
+        btnResendOtp.addEventListener('click', async () => {
+          state.authStepLoading = true;
+          state.authStepError = '';
+          state.authStepNotice = '';
+          render();
+          try {
+            const res = await apiPost({ action: 'resend_mfa_otp', challengeToken: state.authChallenge.challengeToken });
+            state.authStepNotice = res.message || 'Fresh code sent.';
+          } catch (err) {
+            if (err.code === 'CHALLENGE_EXPIRED') state.authChallenge = null;
+            state.authStepError = err.message || 'Could not resend code.';
+          } finally {
+            state.authStepLoading = false;
+            render();
+          }
+        });
+      }
+
+      const formMfaVerify = document.getElementById('form-mfa-verify');
+      if (formMfaVerify && state.authChallenge) {
+        formMfaVerify.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const code = document.getElementById('inp-mfa-code').value.trim();
+          const portal = state.authChallenge.portal;
+          state.authStepLoading = true;
+          state.authStepError = '';
+          state.authStepNotice = '';
+          render();
+          try {
+            const res = await apiPost({
+              action: 'verify_mfa',
+              challengeToken: state.authChallenge.challengeToken,
+              code,
+            });
+            if (res.nextStep === 'force_password_change') {
+              state.authChallenge = { portal, ...res };
+            } else if (portal === 'staff') {
+              const sess = { token: res.token, user: res.user };
+              writeSession(SESSION_KEYS.staff, sess);
+              state.staffSession = sess;
+              state.authChallenge = null;
+              await loadStaffData();
+            } else {
+              writeSession(SESSION_KEYS.customer, res.customer);
+              state.customerSession = res.customer;
+              syncOrderFormFromCustomer(res.customer);
+              state.authChallenge = null;
+            }
+          } catch (err) {
+            if (err.code === 'CHALLENGE_EXPIRED') {
+              state.authChallenge = null;
+              if (portal === 'staff') state.staffLoginError = err.message;
+              else state.gateError = err.message;
+            } else {
+              state.authStepError = err.message || 'Invalid verification code.';
+            }
+          } finally {
+            state.authStepLoading = false;
+            render();
+          }
+        });
+      }
+
+      const formForcePwd = document.getElementById('form-force-password');
+      if (formForcePwd && state.authChallenge) {
+        formForcePwd.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const newPin = document.getElementById('inp-new-pwd').value.trim();
+          const confirmPin = document.getElementById('inp-confirm-pwd').value.trim();
+          const minLen = state.authChallenge.minLength || 6;
+          if (newPin.length < minLen) {
+            state.authStepError = `Password/PIN must be at least ${minLen} characters.`;
+            render();
+            return;
+          }
+          if (newPin !== confirmPin) {
+            state.authStepError = 'Passwords / PINs do not match.';
+            render();
+            return;
+          }
+          const portal = state.authChallenge.portal;
+          state.authStepLoading = true;
+          state.authStepError = '';
+          render();
+          try {
+            const res = await apiPost({
+              action: 'complete_first_login_password',
+              challengeToken: state.authChallenge.challengeToken,
+              newPin,
+            });
+            if (portal === 'staff') {
+              const sess = { token: res.token, user: res.user };
+              writeSession(SESSION_KEYS.staff, sess);
+              state.staffSession = sess;
+              state.authChallenge = null;
+              await loadStaffData();
+            } else {
+              writeSession(SESSION_KEYS.customer, res.customer);
+              state.customerSession = res.customer;
+              syncOrderFormFromCustomer(res.customer);
+              state.authChallenge = null;
+            }
+          } catch (err) {
+            if (err.code === 'CHALLENGE_EXPIRED') {
+              state.authChallenge = null;
+              if (portal === 'staff') state.staffLoginError = err.message;
+              else state.gateError = err.message;
+            } else {
+              state.authStepError = err.message || 'Could not update password.';
+            }
+          } finally {
+            state.authStepLoading = false;
             render();
           }
         });
@@ -1787,10 +2170,16 @@
           render();
           try {
             const res = await apiPost({ action: 'staff_login', username, pin });
-            const sess = { token: res.token, user: res.user };
-            writeSession(SESSION_KEYS.staff, sess);
-            state.staffSession = sess;
-            await loadStaffData();
+            if (res.nextStep && res.nextStep !== 'authenticated') {
+              state.authChallenge = { portal: 'staff', ...res };
+              state.authStepError = '';
+              state.authStepNotice = '';
+            } else {
+              const sess = { token: res.token, user: res.user };
+              writeSession(SESSION_KEYS.staff, sess);
+              state.staffSession = sess;
+              await loadStaffData();
+            }
           } catch (err) {
             state.staffLoginError = err.message || 'Staff login failed.';
           } finally {
@@ -1918,23 +2307,32 @@
         });
       });
 
+      const btnDismissBanner = document.getElementById('btn-dismiss-banner');
+      if (btnDismissBanner) {
+        btnDismissBanner.addEventListener('click', () => { state.oneTimeBanner = null; render(); });
+      }
+
       const formAddCust = document.getElementById('form-add-customer');
       if (formAddCust) {
         formAddCust.addEventListener('submit', async (e) => {
           e.preventDefault();
+          const cName = document.getElementById('nc-name').value.trim();
+          const cPhone = document.getElementById('nc-phone').value.trim();
+          const cPin = document.getElementById('nc-pin').value.trim();
           try {
-            await apiPost({
+            const res = await apiPost({
               action: 'save_customer',
               token: state.staffSession.token,
               customer: {
-                customerName: document.getElementById('nc-name').value.trim(),
-                phone: document.getElementById('nc-phone').value.trim(),
-                accessPin: document.getElementById('nc-pin').value.trim(),
+                customerName: cName,
+                phone: cPhone,
+                accessPin: cPin,
                 email: document.getElementById('nc-email').value.trim(),
                 defaultNotes: document.getElementById('nc-notes').value.trim(),
                 status: 'Approved',
               },
             });
+            state.oneTimeBanner = { type: 'customer', name: cName, identifier: res.customerCode, pin: res.plainPin || cPin, phone: cPhone };
             await loadStaffData();
           } catch (err) {
             if (err.code === 'UNAUTHORIZED') return handleStaffLogout('Session expired.');
@@ -1950,7 +2348,25 @@
           const cust = state.customers.find(c => c.customerCode === code);
           if (!cust) return;
           try {
-            await apiPost({ action: 'save_customer', token: state.staffSession.token, customer: { ...cust, status: nextStatus } });
+            await apiPost({ action: 'save_customer', token: state.staffSession.token, customer: { ...cust, accessPin: '', status: nextStatus } });
+            await loadStaffData();
+          } catch (err) {
+            if (err.code === 'UNAUTHORIZED') return handleStaffLogout('Session expired.');
+            alert(err.message);
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-reset-cust-pin]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const code = btn.getAttribute('data-reset-cust-pin');
+          const cust = state.customers.find(c => c.customerCode === code);
+          if (!cust) return;
+          const nextPin = window.prompt(`Enter new PIN / password for ${cust.customerName} (${cust.customerCode}):`, generatePin());
+          if (!nextPin || !nextPin.trim()) return;
+          try {
+            const res = await apiPost({ action: 'save_customer', token: state.staffSession.token, customer: { ...cust, accessPin: nextPin.trim() } });
+            state.oneTimeBanner = { type: 'customer', name: cust.customerName, identifier: cust.customerCode, pin: res.plainPin || nextPin.trim(), phone: cust.phone };
             await loadStaffData();
           } catch (err) {
             if (err.code === 'UNAUTHORIZED') return handleStaffLogout('Session expired.');
@@ -1966,7 +2382,7 @@
           if (!c) return;
           const link = `${getPortalBaseUrl()}?customer=${encodeURIComponent(c.customerCode)}`;
           try {
-            await navigator.clipboard.writeText(`${link} (Code: ${c.customerCode} | PIN: ${c.accessPin})`);
+            await navigator.clipboard.writeText(`${link} (Customer Code: ${c.customerCode})`);
             state.copiedLinkCode = code;
             render();
             setTimeout(() => { state.copiedLinkCode = ''; render(); }, 2000);
@@ -1978,18 +2394,25 @@
       if (formAddStaff) {
         formAddStaff.addEventListener('submit', async (e) => {
           e.preventDefault();
+          const sName = document.getElementById('ns-name').value.trim();
+          const sUser = document.getElementById('ns-user').value.trim().toLowerCase();
+          const sPin = document.getElementById('ns-pin').value.trim();
           try {
-            await apiPost({
+            const res = await apiPost({
               action: 'save_staff',
               token: state.staffSession.token,
               staff: {
-                fullName: document.getElementById('ns-name').value.trim(),
-                username: document.getElementById('ns-user').value.trim().toLowerCase(),
-                pin: document.getElementById('ns-pin').value.trim(),
+                fullName: sName,
+                username: sUser,
+                pin: sPin,
+                email: document.getElementById('ns-email').value.trim(),
+                phone: document.getElementById('ns-phone').value.trim(),
                 role: document.getElementById('ns-role').value,
+                mfaMethod: document.getElementById('ns-mfa').value,
                 status: 'Active',
               },
             });
+            state.oneTimeBanner = { type: 'staff', name: sName, identifier: sUser, pin: res.plainPin || sPin };
             await loadStaffData();
           } catch (err) {
             if (err.code === 'UNAUTHORIZED') return handleStaffLogout('Session expired.');
@@ -2007,8 +2430,60 @@
             await apiPost({
               action: 'save_staff',
               token: state.staffSession.token,
-              staff: { ...m, status: m.status === 'Active' ? 'Disabled' : 'Active' },
+              staff: { ...m, pin: '', status: m.status === 'Active' ? 'Disabled' : 'Active' },
             });
+            await loadStaffData();
+          } catch (err) {
+            if (err.code === 'UNAUTHORIZED') return handleStaffLogout('Session expired.');
+            alert(err.message);
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-reset-staff-pin]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const sid = btn.getAttribute('data-reset-staff-pin');
+          const m = state.staffList.find(x => x.staffId === sid);
+          if (!m) return;
+          const nextPin = window.prompt(`Enter new PIN / password for ${m.fullName} (${m.username}):`, generatePin());
+          if (!nextPin || !nextPin.trim()) return;
+          try {
+            const res = await apiPost({
+              action: 'save_staff',
+              token: state.staffSession.token,
+              staff: { ...m, pin: nextPin.trim() },
+            });
+            state.oneTimeBanner = { type: 'staff', name: m.fullName, identifier: m.username, pin: res.plainPin || nextPin.trim() };
+            await loadStaffData();
+          } catch (err) {
+            if (err.code === 'UNAUTHORIZED') return handleStaffLogout('Session expired.');
+            alert(err.message);
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-reset-staff-mfa]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const sid = btn.getAttribute('data-reset-staff-mfa');
+          const m = state.staffList.find(x => x.staffId === sid);
+          if (!m || !window.confirm(`Reset Authenticator App MFA for ${m.fullName}? They will re-enroll on next login.`)) return;
+          try {
+            await apiPost({ action: 'save_staff', token: state.staffSession.token, resetMfa: true, staff: { ...m, pin: '' } });
+            await loadStaffData();
+          } catch (err) {
+            if (err.code === 'UNAUTHORIZED') return handleStaffLogout('Session expired.');
+            alert(err.message);
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-reset-cust-mfa]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const code = btn.getAttribute('data-reset-cust-mfa');
+          const cust = state.customers.find(c => c.customerCode === code);
+          if (!cust || !window.confirm(`Reset Authenticator App MFA for ${cust.customerName}? They will re-enroll on next login.`)) return;
+          try {
+            await apiPost({ action: 'save_customer', token: state.staffSession.token, resetMfa: true, customer: { ...cust, accessPin: '' } });
             await loadStaffData();
           } catch (err) {
             if (err.code === 'UNAUTHORIZED') return handleStaffLogout('Session expired.');
@@ -2091,6 +2566,8 @@
                 accountNumber: document.getElementById('set-acct-num').value.trim(),
                 dispatchWhatsApp: document.getElementById('set-wa').value.trim(),
                 pickupLocation: document.getElementById('set-loc').value.trim(),
+                staffMfaRequired: document.getElementById('set-staff-mfa').checked ? 'TRUE' : 'FALSE',
+                customerMfaRequired: document.getElementById('set-cust-mfa').checked ? 'TRUE' : 'FALSE',
               },
             });
             state.settings = res.settings;
